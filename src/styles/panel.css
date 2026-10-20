@@ -1,0 +1,43 @@
+/* Union of the <style> blocks in mockups/06-panel-terapeuty-T01-T07 (verbatim) + panel additions. */
+.t-crumb{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--primary);text-decoration:none}
+.t-card{background:var(--surface);border-radius:16px;box-shadow:inset 0 0 0 1px var(--outline);padding:24px;box-sizing:border-box}
+.t-code{display:flex;gap:8px;align-items:center}
+.t-code span.ch{width:48px;height:60px;border-radius:12px;background:var(--surface-muted);display:inline-flex;align-items:center;justify-content:center;font-size:28px;font-weight:600;letter-spacing:0;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.t-code span.dash{width:12px;height:2px;background:var(--outline-strong);border-radius:2px}
+.t-tabs{display:flex;gap:4px;border-bottom:1px solid var(--outline);flex-wrap:wrap}
+.t-tab{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;color:var(--text-secondary);text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px}
+.t-tab[aria-current="page"]{color:var(--primary);border-bottom-color:var(--primary)}
+.t-tab:hover{color:var(--text-primary)}
+.t-row{display:flex;align-items:center;gap:12px;min-height:52px;padding:4px 0;border-bottom:1px solid var(--outline)}
+.t-row:last-child{border-bottom:0}
+.t-tag{display:inline-flex;align-items:center;padding:2px 10px;border-radius:9999px;background:var(--surface-muted);color:var(--text-secondary)}
+.t-stack{display:flex;flex-direction:column;gap:12px}
+.t-task{display:flex;gap:16px;align-items:center;padding:16px 20px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);text-decoration:none;color:inherit}
+a.t-task:hover{box-shadow:inset 0 0 0 1px var(--outline-strong)}
+.t-task[aria-current="true"]{box-shadow:inset 0 0 0 2px var(--primary);background:var(--surface)}
+.t-ticon{flex:none;width:40px;height:40px;border-radius:12px;background:var(--primary-container);color:var(--on-primary-container);display:inline-flex;align-items:center;justify-content:center}
+.t-meta{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--text-secondary)}
+.t-meta span{display:inline-flex;gap:4px;align-items:center}
+.t-grid{display:flex;flex-wrap:wrap;gap:16px}
+.t-grid > *{flex:1 1 220px;min-width:0}
+.t-trow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--outline)}
+.t-trow:last-child{border-bottom:0}
+.t-prog{flex:1 1 140px;max-width:220px;height:8px;border-radius:9999px;background:var(--surface-muted);overflow:hidden}
+.t-prog i{display:block;height:100%;border-radius:9999px;background:var(--primary)}
+.t-ghost{border-radius:16px;border:1.5px dashed var(--outline);background:transparent;padding:20px;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+.t-bar{height:10px;border-radius:9999px;background:var(--surface-muted)}
+.t-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.t-list li{display:flex;gap:12px;align-items:flex-start}
+.t-list .ic{flex:none;width:32px;height:32px;border-radius:10px;background:var(--surface-muted);color:var(--primary);display:inline-flex;align-items:center;justify-content:center}
+
+/* ---------- Panel additions ---------- */
+.t-snackbar-host { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(480px, calc(100vw - 32px)); z-index: 50; }
+.t-dialog-scrim { position: fixed; inset: 0; background: var(--scrim); display: flex; align-items: flex-start; justify-content: center; padding: 120px 24px 24px; box-sizing: border-box; z-index: 40; overflow-y: auto; }
+/* BrandLogo: light/dark logo swap */
+.t-logo-dark { display: none !important; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .t-logo-light { display: none !important; }
+  :root:not([data-theme="light"]) .t-logo-dark { display: block !important; }
+}
+:root[data-theme="dark"] .t-logo-light { display: none !important; }
+:root[data-theme="dark"] .t-logo-dark { display: block !important; }

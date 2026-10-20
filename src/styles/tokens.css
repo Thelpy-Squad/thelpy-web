@@ -1,0 +1,109 @@
+/* Thelpy tokens. Light = mockups/thelpy-light.css; dark = tokens.json value.dark. */
+:root {
+  color-scheme: light;
+  --background: #f5f7f5;
+  --surface: #ffffff;
+  --surface-muted: #e8efec;
+  --primary: #24675f;
+  --on-primary: #ffffff;
+  --primary-container: #d3ebe6;
+  --on-primary-container: #103f3a;
+  --secondary: #9dbfa4;
+  --accent: #bc6d3a;
+  --text-primary: #252c31;
+  --text-secondary: #56636a;
+  --outline: #d5dfdb;
+  --outline-strong: #73837f;
+  --error: #a24a3a;
+  --tension-calm: #a9d5ce;
+  --tension-neutral: #e7e0d2;
+  --tension-high: #f2b98a;
+  --focus-ring: #24675f;
+  --inverse-surface: #252c31;
+  --on-inverse-surface: #f5f7f5;
+  --scrim: rgba(18, 24, 22, 0.32);
+  --font-sans: var(--font-figtree), "Figtree", system-ui, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 9999px;
+  --touch-min: 48px;
+  --button-height: 56px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --background: #121816;
+    --surface: #1a2220;
+    --surface-muted: #24302d;
+    --primary: #7fcdc1;
+    --on-primary: #003530;
+    --primary-container: #1e4a44;
+    --on-primary-container: #c6ece6;
+    --secondary: #6f9c86;
+    --accent: #f0b486;
+    --text-primary: #e7eeec;
+    --text-secondary: #a2b1ad;
+    --outline: #33403d;
+    --outline-strong: #7a8c87;
+    --error: #f0a593;
+    --tension-calm: #3f6e66;
+    --tension-neutral: #4a463e;
+    --tension-high: #8a5f3e;
+    --focus-ring: #7fcdc1;
+    --inverse-surface: #e7eeec;
+    --on-inverse-surface: #121816;
+    --scrim: rgba(0, 0, 0, 0.56);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #121816;
+  --surface: #1a2220;
+  --surface-muted: #24302d;
+  --primary: #7fcdc1;
+  --on-primary: #003530;
+  --primary-container: #1e4a44;
+  --on-primary-container: #c6ece6;
+  --secondary: #6f9c86;
+  --accent: #f0b486;
+  --text-primary: #e7eeec;
+  --text-secondary: #a2b1ad;
+  --outline: #33403d;
+  --outline-strong: #7a8c87;
+  --error: #f0a593;
+  --tension-calm: #3f6e66;
+  --tension-neutral: #4a463e;
+  --tension-high: #8a5f3e;
+  --focus-ring: #7fcdc1;
+  --inverse-surface: #e7eeec;
+  --on-inverse-surface: #121816;
+  --scrim: rgba(0, 0, 0, 0.56);
+}
+
+/* Type styles (tokens.json type.groups) */
+.display { font-size: 32px; line-height: 40px; font-weight: 600; letter-spacing: -0.01em; }
+.headline { font-size: 24px; line-height: 32px; font-weight: 600; }
+.title { font-size: 20px; line-height: 28px; font-weight: 600; }
+.title-sm { font-size: 16px; line-height: 24px; font-weight: 600; }
+.body { font-size: 16px; line-height: 24px; font-weight: 400; }
+.body-sm { font-size: 14px; line-height: 20px; font-weight: 400; }
+.label { font-size: 14px; line-height: 20px; font-weight: 500; }
+.caption { font-size: 12px; line-height: 16px; font-weight: 500; }
+
+/* Web panel: the sidebar stretches to the full page height */
+.th-side { min-height: 100%; }
+
+/* Links (zero specificity so component classes always win) */
+:where(a) { color: var(--primary); }
+:where(a):hover { color: var(--on-primary-container); }
