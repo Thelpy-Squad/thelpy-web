@@ -1,0 +1,111 @@
+"use client";
+
+import Link from "next/link";
+import { Button, Icon } from "@/components/ds";
+import { LockCaption } from "@/components/panel";
+import type { HomeworkTask } from "@/lib/api/types";
+import { formatDoneTaskMeta, formatTaskReminder, formatTaskSchedule, taskScheduleIcon } from "@/lib/format";
+
+/** "Aktywne" section: link cards plus the privacy caption. */
+export function ActiveTaskSection({
+  tasks,
+  patientId,
+  selectedId,
+  constrained,
+}: {
+  tasks: HomeworkTask[];
+  patientId: string;
+  selectedId: string | null;
+  constrained: boolean;
+}) {
+  return (
+    <section
+      aria-labelledby="h-active"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        ...(constrained ? { maxWidth: "880px" } : {}),
+      }}
+    >
+      <h2 id="h-active" className="title" style={{ margin: 0 }}>
+        Aktywne
+      </h2>
+      {tasks.map((task) => (
+        <Link
+          key={task.id}
+          className="t-task"
+          href={`/patients/${patientId}/homework/${task.id}`}
+          aria-current={task.id === selectedId ? "true" : undefined}
+        >
+          <span className="t-ticon">
+            <Icon name={task.icon} size={20} />
+          </span>
+          <div style={{ flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "4px" }}>
+            <p className="title-sm" style={{ margin: 0 }}>
+              {task.title}
+            </p>
+            <p className="t-meta caption" style={{ margin: 0 }}>
+              <span>
+                <Icon name={taskScheduleIcon(task)} size={16} />
+                {formatTaskSchedule(task)}
+              </span>
+              <span>
+                <Icon name="notifications" size={16} />
+                {formatTaskReminder(task)}
+              </span>
+            </p>
+          </div>
+          <Icon name="chevron_right" size={20} />
+        </Link>
+      ))}
+      <LockCaption>Wykonanie zadań zobaczysz w widoku sesji, w dniu spotkania. Pacjent nie dostaje ocen ani serii.</LockCaption>
+    </section>
+  );
+}
+
+/** "Zakończone" section: muted, non-link rows with "Przywróć". Renders nothing when empty. */
+export function DoneTaskSection({
+  tasks,
+  onRestore,
+  constrained,
+}: {
+  tasks: HomeworkTask[];
+  onRestore: (taskId: string) => void;
+  constrained: boolean;
+}) {
+  if (tasks.length === 0) return null;
+  return (
+    <section
+      aria-labelledby="h-done"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        ...(constrained ? { maxWidth: "880px" } : {}),
+      }}
+    >
+      <h2 id="h-done" className="title-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
+        Zakończone
+      </h2>
+      {tasks.map((task) => (
+        <div key={task.id} className="t-task" style={{ background: "transparent" }}>
+          <span className="t-ticon" style={{ background: "var(--surface-muted)", color: "var(--text-secondary)" }}>
+            <Icon name={task.icon} size={20} />
+          </span>
+          <div style={{ flexGrow: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: "4px" }}>
+            <p className="body" style={{ margin: 0 }}>
+              {task.title}
+            </p>
+            <p className="caption" style={{ margin: 0, color: "var(--text-secondary)" }}>
+              {formatDoneTaskMeta(task)}
+            </p>
+          </div>
+          <Button variant="text" size="small" icon="replay" onClick={() => onRestore(task.id)}>
+            Przywróć
+          </Button>
+        </div>
+      ))}
+    </section>
+  );
+}

@@ -14,7 +14,7 @@
 .t-stack{display:flex;flex-direction:column;gap:12px}
 .t-task{display:flex;gap:16px;align-items:center;padding:16px 20px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--outline);text-decoration:none;color:inherit}
 a.t-task:hover{box-shadow:inset 0 0 0 1px var(--outline-strong)}
-.t-task[aria-current="true"]{box-shadow:inset 0 0 0 2px var(--primary);background:var(--surface)}
+.t-task[aria-current="true"],a.t-task[aria-current="true"]:hover{box-shadow:inset 0 0 0 2px var(--primary);background:var(--surface)}
 .t-ticon{flex:none;width:40px;height:40px;border-radius:12px;background:var(--primary-container);color:var(--on-primary-container);display:inline-flex;align-items:center;justify-content:center}
 .t-meta{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--text-secondary)}
 .t-meta span{display:inline-flex;gap:4px;align-items:center}

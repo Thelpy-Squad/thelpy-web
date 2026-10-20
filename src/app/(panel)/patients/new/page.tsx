@@ -1,15 +1,8 @@
 import type { Metadata } from "next";
+import { NewPatientScreen } from "@/features/connection/NewPatientScreen";
 
 export const metadata: Metadata = { title: "Nowy pacjent" };
 
-// PLACEHOLDER (foundation). Package H3 replaces this whole file.
 export default function Page() {
-  return (
-    <main style={{ flex: "999 1 560px", padding: "32px 40px" }}>
-      <h1 className="display" style={{ margin: 0 }}>
-        Nowy pacjent
-      </h1>
-      <p className="body">TODO H3</p>
-    </main>
-  );
+  return <NewPatientScreen />;
 }

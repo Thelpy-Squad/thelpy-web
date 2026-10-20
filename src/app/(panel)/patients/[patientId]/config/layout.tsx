@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
+import { ConfigScreen } from "@/features/config/ConfigScreen";
 
-// PLACEHOLDER (foundation). Package H4 replaces this whole file.
-export default function L({ children }: { children: ReactNode }) {
-  return children;
+export default function ConfigLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <ConfigScreen />
+      {children}
+    </>
+  );
 }

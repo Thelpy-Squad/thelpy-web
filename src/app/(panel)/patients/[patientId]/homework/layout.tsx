@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
+import { HomeworkScreen } from "@/features/homework/HomeworkScreen";
 
-// PLACEHOLDER (foundation). Package H5 replaces this whole file.
-export default function L({ children }: { children: ReactNode }) {
-  return children;
+export default function HomeworkLayout({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <HomeworkScreen />
+      {children}
+    </>
+  );
 }
