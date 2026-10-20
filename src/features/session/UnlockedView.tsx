@@ -84,8 +84,8 @@ export function UnlockedView({ view }: { view: UnlockedData }) {
             Zadania domowe
           </h2>
           {toTaskProgressRows(summary).map((row) => (
-            <div key={row.taskId} className="t-trow">
-              <span className="body" style={{ flex: "1 1 220px" }}>
+            <div key={row.taskId} className={sharedNote ? "t-trow t-trow--narrow" : "t-trow"}>
+              <span className="body" style={{ flex: sharedNote ? "1 1 120px" : "1 1 220px", minWidth: sharedNote ? 0 : undefined }}>
                 {row.title}
               </span>
               <span className="t-prog" aria-hidden="true">

@@ -2,6 +2,7 @@
 
 import { Banner, Button, Icon } from "@/components/ds";
 import { Pill, QrCode, useSnackbar } from "@/components/panel";
+import { now } from "@/lib/clock";
 import type { PairingCode } from "@/lib/api/types";
 import {
   codeChars,
@@ -11,21 +12,23 @@ import {
   formatCodeValidityNote,
   isCodeExpired,
 } from "@/lib/format";
+import { useMinuteTick } from "./useMinuteTick";
 
 /** Card B "Kod połączenia": QR, the six-character code and the pairing actions (active or expired). */
 export function ConnectionCodeCard({
   code,
-  now,
   onRegenerate,
   regenerating,
 }: {
   code: PairingCode;
-  now: Date;
   onRegenerate?: () => void;
   regenerating?: boolean;
 }) {
   const { show } = useSnackbar();
-  const expired = isCodeExpired(code, now);
+  // Re-render each minute and read the clock again, so the pill and the expired state switch on their own.
+  useMinuteTick();
+  const current = now();
+  const expired = isCodeExpired(code, current);
   const chars = codeChars(code.code);
   const codeText = formatCode(code.code);
 
@@ -74,11 +77,11 @@ export function ConnectionCodeCard({
         </h2>
         {expired ? (
           <Pill tone="muted" icon="timer_off">
-            {formatCodeExpired(code, now)}
+            {formatCodeExpired(code, current)}
           </Pill>
         ) : (
           <Pill tone="primary" icon="schedule">
-            {formatCodeRemaining(code, now)}
+            {formatCodeRemaining(code, current)}
           </Pill>
         )}
       </div>
@@ -146,7 +149,7 @@ export function ConnectionCodeCard({
           ) : (
             <>
               <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)", maxWidth: "340px" }}>
-                {formatCodeValidityNote(code, now)}
+                {formatCodeValidityNote(code, current)}
               </p>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <Button variant="text" icon="content_copy" onClick={copy}>

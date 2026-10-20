@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Button, Icon } from "@/components/ds";
+import { Button, EmptyState, Icon } from "@/components/ds";
 import { LockCaption } from "@/components/panel";
 import type { HomeworkTask } from "@/lib/api/types";
 import { formatDoneTaskMeta, formatTaskReminder, formatTaskSchedule, taskScheduleIcon } from "@/lib/format";
@@ -31,6 +31,18 @@ export function ActiveTaskSection({
       <h2 id="h-active" className="title" style={{ margin: 0 }}>
         Aktywne
       </h2>
+      {tasks.length === 0 ? (
+        <div className="t-card" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px" }}>
+          <EmptyState
+            hideArt
+            title="Nic tu jeszcze nie ma"
+            body="Dodaj pierwsze zadanie, gdy ustalicie je na sesji."
+          />
+          <Button variant="tonal" icon="add" href={`/patients/${patientId}/homework/new`}>
+            Nowe zadanie
+          </Button>
+        </div>
+      ) : null}
       {tasks.map((task) => (
         <Link
           key={task.id}

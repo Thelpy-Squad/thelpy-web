@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Button } from "@/components/ds";
 import { Crumb, ScreenError, ScreenLoading, useSnackbar } from "@/components/panel";
 import { api } from "@/lib/api";
-import { now } from "@/lib/clock";
 import { formatSavedSubtitle } from "@/lib/format";
 import { useApi } from "@/lib/hooks/useApi";
 import { usePatient } from "@/lib/patient/PatientProvider";
@@ -71,7 +70,6 @@ export function ConnectionScreen() {
         />
         <ConnectionCodeCard
           code={code}
-          now={now()}
           onRegenerate={regenerate}
           regenerating={regenerating}
         />

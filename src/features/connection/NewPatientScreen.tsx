@@ -7,7 +7,6 @@ import { Crumb, ScreenError, ScreenLoading, useSnackbar } from "@/components/pan
 import { api } from "@/lib/api";
 import type { PatientDraft } from "@/lib/api/types";
 import { DEFAULT_SESSION_MINUTES } from "@/lib/catalog/schedule";
-import { now } from "@/lib/clock";
 import { useApi } from "@/lib/hooks/useApi";
 import { ConnectionCodeCard } from "./ConnectionCodeCard";
 import { PatientDataCard, type PatientDataValue } from "./PatientDataCard";
@@ -40,7 +39,6 @@ function NewPatientForm({
     frequency: draft.defaults.schedule.frequency,
   });
   const [saving, setSaving] = useState(false);
-  const current = now();
   const canSave = form.therapyStartDate !== "" && form.time !== "";
 
   async function save() {
@@ -89,7 +87,6 @@ function NewPatientForm({
         <PatientDataCard alias={draft.alias} value={form} onChange={setForm} readOnly={false} />
         <ConnectionCodeCard
           code={draft.code}
-          now={current}
           onRegenerate={onRefreshCode}
           regenerating={refreshing}
         />
