@@ -7,8 +7,8 @@ import { useSession } from "@/lib/auth/AuthProvider";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "patients", label: "Pacjenci", icon: "group", href: "/patients" },
-  { id: "tasks", label: "Zadania domowe", icon: "checklist" },
   { id: "settings", label: "Ustawienia", icon: "settings" },
+    { id: "account", label: "Konto", icon: "account_circle" }
 ];
 
 /** App frame for every logged-in page: sidebar (248px) + the screen's own <main>. */
@@ -20,13 +20,13 @@ export function PanelShell({ children }: { children: ReactNode }) {
       id="panel-app"
       style={{
         width: "100%",
-        minHeight: "100vh",
+        height: "100vh",
         boxSizing: "border-box",
         display: "flex",
-        flexWrap: "wrap",
         background: "var(--background)",
         color: "var(--text-primary)",
         fontFamily: "var(--font-sans)",
+        overflow: "hidden"
       }}
     >
       <div style={{ flex: "0 0 248px", display: "flex" }}>
@@ -41,7 +41,9 @@ export function PanelShell({ children }: { children: ReactNode }) {
           }}
         />
       </div>
-      {children}
+      <div style={{ flex: 1, overflow: "auto", minWidth: 0 }}>
+        {children}
+      </div>
     </div>
   );
 }

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
+import { Button } from "@/components/ds";
+import { BrandLogo } from "@/components/panel";
 
 export interface NavItem {
   id: string;
@@ -21,17 +23,16 @@ export interface WebSidebarProps {
   onLogout?: () => void;
 }
 
-const DEFAULT_ITEMS: NavItem[] = [
-  { id: "patients", label: "Pacjenci", icon: "group" },
-  { id: "tasks", label: "Zadania domowe", icon: "checklist" },
-  { id: "settings", label: "Ustawienia", icon: "settings" },
-];
+const DEFAULT_ITEMS: NavItem[] = [];
 
 export function WebSidebar({ items = DEFAULT_ITEMS, active, therapist, center, onLogout }: WebSidebarProps) {
   const current = active ?? items[0]?.id;
   return (
     <aside className="th-side">
-      <p className="th-side-logo">Thelpy</p>
+      <div style={{ display: "flex", alignItems: "center", gap: "2px", justifyContent: "center"}}>
+        <BrandLogo width={80}></BrandLogo>
+      </div>
+
       <nav className="th-side-nav">
         {items.map((it) => {
           const on = it.id === current;
@@ -60,13 +61,13 @@ export function WebSidebar({ items = DEFAULT_ITEMS, active, therapist, center, o
         })}
       </nav>
       <div className="th-side-foot">
-        <Icon name="account_circle" />
+        {/*<Icon name="account_circle" />
         <div>
           <p className="label">{therapist || "Terapeuta"}</p>
           <p className="caption th-muted">{center || "Centrum psychoterapii"}</p>
-        </div>
+        </div>*/}
         {onLogout ? (
-          <button
+          /*<button
             type="button"
             className="th-iconbtn"
             aria-label="Wyloguj się"
@@ -75,7 +76,10 @@ export function WebSidebar({ items = DEFAULT_ITEMS, active, therapist, center, o
             onClick={onLogout}
           >
             <Icon name="logout" size={20} />
-          </button>
+          </button>*/
+          <Button variant="filled" type="submit" block onClick={onLogout} size={"small"}>
+            Wyloguj się
+          </Button>
         ) : null}
       </div>
     </aside>
