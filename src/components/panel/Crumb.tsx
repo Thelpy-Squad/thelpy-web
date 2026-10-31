@@ -1,12 +1,17 @@
 import Link from "next/link";
 import { Icon } from "@/components/ds/Icon";
 
-/** Back link "Pacjenci" above every patient screen. */
-export function Crumb() {
+export interface CrumbProps {
+  href?: string;
+  label?: string;
+}
+
+/** Back link above every patient screen (defaults to "Pacjenci" -> /patients). */
+export function Crumb({ href = "/patients", label = "Pacjenci" }: CrumbProps = {}) {
   return (
-    <Link href="/patients" className="label t-crumb">
+    <Link href={href} className="label t-crumb">
       <Icon name="arrow_back" size={20} />
-      Pacjenci
+      {label}
     </Link>
   );
 }

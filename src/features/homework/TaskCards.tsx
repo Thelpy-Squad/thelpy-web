@@ -2,21 +2,64 @@
 
 import Link from "next/link";
 import { Button, EmptyState, Icon } from "@/components/ds";
-import { LockCaption } from "@/components/panel";
-import type { HomeworkTask } from "@/lib/api/types";
+import type { HomeworkTask, TaskProgressRow } from "@/lib/api/types";
 import { formatDoneTaskMeta, formatTaskReminder, formatTaskSchedule, taskScheduleIcon } from "@/lib/format";
+
+/** "Statystyki" section: task progress rows in a full-width t-card. */
+export function TaskStatsSection({
+  rows,
+}: {
+  rows: TaskProgressRow[];
+}) {
+  return (
+    <section
+      aria-labelledby="h-stats"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        width: "100%",
+      }}
+    >
+      <h2 id="h-stats" className="title" style={{ margin: 0 }}>
+        Statystyki
+      </h2>
+      <div className="t-card" style={{ width: "100%", boxSizing: "border-box" }}>
+        {rows.length === 0 ? (
+          <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
+            Brak aktywnych zadań w tym tygodniu.
+          </p>
+        ) : (
+          rows.map((row) => (
+            <div key={row.taskId} className="t-trow">
+              <span className="body" style={{ flex: "1 1 220px", minWidth: 0 }}>
+                {row.title}
+              </span>
+              <span className="t-prog" aria-hidden="true">
+                <i style={{ width: `${row.percent}%` }} />
+              </span>
+              <span className="label" style={{ flex: "none", minWidth: "48px", textAlign: "right" }}>
+                {row.label}
+              </span>
+            </div>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
 
 /** "Aktywne" section: link cards plus the privacy caption. */
 export function ActiveTaskSection({
   tasks,
   patientId,
   selectedId,
-  constrained,
+  buttonVariant = "filled",
 }: {
   tasks: HomeworkTask[];
   patientId: string;
   selectedId: string | null;
-  constrained: boolean;
+  buttonVariant?: "filled" | "tonal";
 }) {
   return (
     <section
@@ -25,7 +68,7 @@ export function ActiveTaskSection({
         display: "flex",
         flexDirection: "column",
         gap: "12px",
-        ...(constrained ? { maxWidth: "880px" } : {}),
+        width: "100%",
       }}
     >
       <h2 id="h-active" className="title" style={{ margin: 0 }}>
@@ -71,7 +114,19 @@ export function ActiveTaskSection({
           <Icon name="chevron_right" size={20} />
         </Link>
       ))}
-      <LockCaption>Wykonanie zadań zobaczysz w widoku sesji, w dniu spotkania. Pacjent nie dostaje ocen ani serii.</LockCaption>
+
+      {tasks.length > 0 ? (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "4px" }}>
+          <Button
+            variant={buttonVariant}
+            icon="add"
+            href={`/patients/${patientId}/homework/new`}
+            style={{ textDecoration: "none" }}
+          >
+            Nowe zadanie
+          </Button>
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -80,11 +135,9 @@ export function ActiveTaskSection({
 export function DoneTaskSection({
   tasks,
   onRestore,
-  constrained,
 }: {
   tasks: HomeworkTask[];
   onRestore: (taskId: string) => void;
-  constrained: boolean;
 }) {
   if (tasks.length === 0) return null;
   return (
@@ -94,7 +147,7 @@ export function DoneTaskSection({
         display: "flex",
         flexDirection: "column",
         gap: "12px",
-        ...(constrained ? { maxWidth: "880px" } : {}),
+        width: "100%",
       }}
     >
       <h2 id="h-done" className="title-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>

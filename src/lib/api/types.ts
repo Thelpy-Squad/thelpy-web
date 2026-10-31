@@ -59,6 +59,7 @@ export interface PatientDraft {
 }
 export interface NewPatientInput {
   draftId: string;
+  alias: string;
   therapyStartDate: ISODate;
   schedule: ScheduleRule;
 }
@@ -140,3 +141,16 @@ export type SessionView =
       summary: WeekSummary;
       sharedNote: SharedNote | null;
     };
+
+
+export interface StressView {
+  window: { from: ISODate; to: ISODate };
+  summary: WeekSummary;
+}
+
+export interface TaskProgressRow {
+  taskId: string;
+  title: string;
+  percent: number;
+  label: string;
+}

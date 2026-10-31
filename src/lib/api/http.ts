@@ -23,6 +23,7 @@ import { ApiError } from "./errors";
  *   POST   /patients/:id/homework              HomeworkTaskInput -> HomeworkTask
  *   PUT    /patients/:id/homework/:tid         HomeworkTaskInput -> HomeworkTask
  *   POST   /patients/:id/homework/:tid/restore -> HomeworkTask
+ *   GET    /patients/:id/stress                -> StressView
  */
 export function createHttpApi(baseUrl: string): ApiClient {
   const ni = (what: string) => async (): Promise<never> => {
@@ -54,6 +55,10 @@ export function createHttpApi(baseUrl: string): ApiClient {
       create: ni("homework.create"),
       update: ni("homework.update"),
       restore: ni("homework.restore"),
+      getProgress: ni("homework.getProgress"),
+    },
+    stress: {
+      getView: ni("stress.getView"),
     },
   };
 }

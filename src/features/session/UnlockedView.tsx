@@ -1,21 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { DayBarChart, Icon, StatCard, TimeHeatmap } from "@/components/ds";
+import { Icon, StatCard } from "@/components/ds";
 import { LockCaption, PatientHeader, Pill } from "@/components/panel";
 import { api } from "@/lib/api";
 import type { SessionView } from "@/lib/api/types";
-import {
-  DAY_LABELS,
-  HEATMAP_LABEL,
-  formatDayChartLabel,
-  formatSessionLead,
-  formatUnlockedSubtitle,
-  toDayBars,
-  toHeatRows,
-  toStatCards,
-  toTaskProgressRows,
-} from "@/lib/format";
+import { formatSessionTasksLead, toTaskProgressRows, toTaskStatCard } from "@/lib/format";
+import { plural } from "@/lib/format/polish";
 import { usePatient } from "@/lib/patient/PatientProvider";
 import { SharedNoteCard } from "./SharedNoteCard";
 
@@ -44,7 +35,6 @@ export function UnlockedView({ view }: { view: UnlockedData }) {
       }}
     >
       <PatientHeader
-        subtitle={formatUnlockedSubtitle(view)}
         tab="session"
         right={
           <Pill tone="primary" icon="lock_open" padding="6px 12px">
@@ -54,28 +44,20 @@ export function UnlockedView({ view }: { view: UnlockedData }) {
       />
 
       <p className="title" style={{ margin: 0, fontWeight: 500 }}>
-        {formatSessionLead(summary)}
+        {formatSessionTasksLead(summary)}
       </p>
 
-      <section className="t-grid" aria-label="Podsumowanie tygodnia">
-        {toStatCards(summary).map((card) => (
-          <StatCard key={card.label} {...card} />
-        ))}
-      </section>
-
-      <section className="t-grid" aria-label="Wykresy">
-        <div className="t-card" style={{ flexBasis: "380px", display: "flex", flexDirection: "column", gap: "12px" }}>
-          <h2 className="title-sm" style={{ margin: 0 }}>
-            Momenty w dniach tygodnia
-          </h2>
-          <DayBarChart days={toDayBars(summary)} label={formatDayChartLabel(view.window)} />
-        </div>
-        <div className="t-card" style={{ flexBasis: "380px", display: "flex", flexDirection: "column", gap: "12px" }}>
-          <h2 className="title-sm" style={{ margin: 0 }}>
-            Pora dnia
-          </h2>
-          <TimeHeatmap rows={toHeatRows(summary)} days={DAY_LABELS} label={HEATMAP_LABEL} />
-        </div>
+      <section className="t-grid" aria-label="Podsumowanie sesji">
+        <StatCard {...toTaskStatCard(summary)} />
+        <StatCard
+          label="Udostępniony notes"
+          value={
+            sharedNote
+              ? `${sharedNote.sections.length} ${plural(sharedNote.sections.length, "sekcja", "sekcje", "sekcji")}`
+              : "Brak sekcji"
+          }
+          caption={sharedNote ? "Widoczny w trakcie spotkania" : "Pacjentka decyduje, co pokazać na sesji"}
+        />
       </section>
 
       <div className="t-grid" style={{ alignItems: "flex-start" }}>

@@ -56,10 +56,8 @@ export function PatientsScreen() {
         <EmptyPatients />
       ) : (
         <>
-          {todayItem ? <TodayCard item={todayItem} /> : null}
           <section aria-label="Lista pacjentów" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             <PatientTable rows={toPatientTableRows(items, at)} />
-            <LockCaption>Panel zna tylko pseudonimy. Dane z aplikacji widać wyłącznie w dniu sesji danej osoby.</LockCaption>
           </section>
         </>
       )}

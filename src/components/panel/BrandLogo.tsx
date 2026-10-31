@@ -3,7 +3,7 @@ import logoOnDark from "@/assets/brand/thelpy-logo-on-dark.png";
 import logo from "@/assets/brand/thelpy-logo.png";
 
 /** Thelpy logo; switches to the on-dark variant in dark mode (CSS in panel.css). */
-export function BrandLogo({ width, isMark=false }: { width: number }) {
+export function BrandLogo({ width, isMark = false }: { width: number; isMark?: boolean }) {
   const height = Math.round((width * logo.height) / logo.width);
   const style = { width: `${width}px`, height: "auto", display: "block" } as const;
   return (

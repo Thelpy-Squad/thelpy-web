@@ -16,12 +16,12 @@ export interface PatientTableProps {
 }
 
 const PSTATUS: Record<PatientTableRow["status"], string> = {
-  active: "W terapii",
+  active: "W trakcie terapii",
   ended: "Zakończona",
   pending: "Czeka na połączenie",
 };
 
-const HEADERS = ["Pacjent", "Najbliższa sesja", "Status", "Widok sesji"];
+const HEADERS = ["Pacjent", "Najbliższa sesja", "Status"];
 
 export function PatientTable({ rows }: PatientTableProps) {
   return (
@@ -49,16 +49,6 @@ export function PatientTable({ rows }: PatientTableProps) {
             </td>
             <td className="body-sm">{r.nextSession || "—"}</td>
             <td className="body-sm">{PSTATUS[r.status] || r.status}</td>
-            <td>
-              {r.sessionToday ? (
-                <span className="th-status th-status-session">
-                  <Icon name="lock_open" size={16} />
-                  Dostępny dziś
-                </span>
-              ) : (
-                <span className="caption th-muted">{r.unlocks ? "Od " + r.unlocks : "—"}</span>
-              )}
-            </td>
           </tr>
         ))}
       </tbody>

@@ -3,7 +3,7 @@
 import { Icon } from "@/components/ds";
 import { PatientHeader, Pill, SessionLockedArt } from "@/components/panel";
 import { now } from "@/lib/clock";
-import { formatLockedSubtitle, formatPreviewCaption, formatUnlockHeadline, formatUnlockPill } from "@/lib/format";
+import { formatPreviewCaption, formatUnlockHeadline, formatUnlockPill } from "@/lib/format";
 import type { Session } from "@/lib/api/types";
 
 const GHOST_CARDS: { bars: { width: string; height?: string; radius?: string }[] }[] = [
@@ -34,7 +34,7 @@ export function LockedView({ next }: { next: Session | null }) {
         gap: "24px",
       }}
     >
-      <PatientHeader subtitle={formatLockedSubtitle(today, next)} tab="session" />
+      <PatientHeader tab="session" />
 
       <section
         aria-labelledby={next ? "h-lock" : undefined}
