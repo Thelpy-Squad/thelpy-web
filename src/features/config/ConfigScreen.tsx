@@ -13,26 +13,18 @@ export function ConfigScreen() {
   const id = patient.patient.id;
   const segment = useSelectedLayoutSegment();
   const config = useApi(() => api.config.get(id), [id]);
-  const upcoming = useApi(() => api.sessions.upcoming(id, 3), [id]);
 
-  if (config.error || upcoming.error) {
-    return (
-      <ScreenError
-        onRetry={() => {
-          config.reload();
-          upcoming.reload();
-        }}
-      />
-    );
+  if (config.error) {
+    return <ScreenError onRetry={config.reload} />;
   }
-  if (!config.data || !upcoming.data) return <ScreenLoading />;
+  if (!config.data) return <ScreenLoading />;
 
   return (
     <ConfigForm
       key={config.data.updatedAt}
       config={config.data}
-      sessions={upcoming.data}
       dialogOpen={segment === "end"}
+      onReload={config.reload}
     />
   );
 }

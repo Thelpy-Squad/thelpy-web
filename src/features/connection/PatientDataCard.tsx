@@ -4,20 +4,19 @@ import { FREQUENCY_OPTIONS, WEEKDAY_OPTIONS } from "@/lib/catalog/schedule";
 import type { ScheduleRule, Weekday } from "@/lib/api/types";
 
 export interface PatientDataValue {
+  alias: string;
   therapyStartDate: string;
   weekday: Weekday;
   time: string;
   frequency: ScheduleRule["frequency"];
 }
 
-/** Card A "Dane w panelu": pseudonym (always read-only), start date and the fixed session time. */
+/** Card A „Dane w panelu": pseudonym (editable), start date and the fixed session time. */
 export function PatientDataCard({
-  alias,
   value,
   onChange,
   readOnly,
 }: {
-  alias: string;
   value: PatientDataValue;
   onChange?: (next: PatientDataValue) => void;
   readOnly: boolean;
@@ -35,9 +34,15 @@ export function PatientDataCard({
       </h2>
       <label className="th-field">
         <span className="label">Pseudonim</span>
-        <input className="th-input" value={alias} readOnly />
+        <input
+          className="th-input"
+          value={value.alias}
+          readOnly={readOnly}
+          onChange={(e) => set({ alias: e.target.value })}
+          placeholder="np. P-41"
+        />
         <span className="caption" style={{ color: "var(--text-secondary)" }}>
-          Nadany automatycznie. Nie wpisuj imienia ani inicjałów.
+          Pseudonim pacjenta. Nie podawaj pełnych danych osobowych ani inicjałów.
         </span>
       </label>
       <label className="th-field">

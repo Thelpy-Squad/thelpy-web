@@ -11,6 +11,8 @@ import type {
   PatientSummary,
   Session,
   SessionView,
+  StressView,
+  TaskProgressRow,
   Therapist,
 } from "./types";
 
@@ -60,5 +62,11 @@ export interface ApiClient {
     update(patientId: string, taskId: string, input: HomeworkTaskInput): Promise<HomeworkTask>;
     /** done -> active, doneMeta null. */
     restore(patientId: string, taskId: string): Promise<HomeworkTask>;
+    /** Current weekly completion progress for active tasks. */
+    getProgress(patientId: string): Promise<TaskProgressRow[]>;
+  };
+  stress: {
+    /** Weekly stress view: always returns the active window and moments summary. */
+    getView(patientId: string): Promise<StressView>;
   };
 }

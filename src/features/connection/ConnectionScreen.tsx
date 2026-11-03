@@ -59,9 +59,9 @@ export function ConnectionScreen() {
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
         <PatientDataCard
-          alias={p.alias}
           readOnly
           value={{
+            alias: p.alias,
             therapyStartDate: p.therapyStartDate,
             weekday: p.schedule.weekday,
             time: p.schedule.time,

@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
 import { Switch } from "./Switch";
@@ -13,6 +14,7 @@ export interface WidgetToggleProps {
   defaultChecked?: boolean;
   onChange?: (v: boolean) => void;
   state?: "normal" | "locked" | "soon";
+  action?: ReactNode;
 }
 
 export function WidgetToggle({
@@ -23,6 +25,7 @@ export function WidgetToggle({
   defaultChecked,
   onChange,
   state = "normal",
+  action,
 }: WidgetToggleProps) {
   const [on, setOn] = useControlled(checked, !!defaultChecked);
   const locked = state === "locked";
@@ -45,15 +48,18 @@ export function WidgetToggle({
           </p>
         ) : null}
       </div>
-      <Switch
-        checked={locked ? true : soon ? false : on}
-        disabled={locked || soon}
-        label={title}
-        onClick={() => {
-          setOn(!on);
-          if (onChange) onChange(!on);
-        }}
-      />
+      <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
+        {action}
+        <Switch
+          checked={locked ? true : soon ? false : on}
+          disabled={locked || soon}
+          label={title}
+          onClick={() => {
+            setOn(!on);
+            if (onChange) onChange(!on);
+          }}
+        />
+      </div>
     </div>
   );
 }
