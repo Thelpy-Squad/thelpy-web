@@ -4,7 +4,9 @@ import { useRef, useState, type FormEvent } from "react";
 import { Button, Icon } from "@/components/ds";
 import { Dialog } from "@/components/panel";
 import { api } from "@/lib/api";
+import { ApiError } from "@/lib/api/errors";
 import type { CalendarVisit, PatientSummary } from "@/lib/api/types";
+import { timesOverlap } from "@/lib/calendar/conflicts";
 import { dayMonth } from "@/lib/format/polish";
 import { localDate } from "@/lib/time";
 
@@ -155,6 +157,21 @@ export function DayVisitsDialog({
       return;
     }
 
+    const targetDate = editingVisitId ? visitDate : dateStr;
+    if (repeatWeeks === 0) {
+      const conflict = visits.find((v) => {
+        if (editingVisitId && v.id === editingVisitId) return false;
+        if (v.date !== targetDate) return false;
+        return timesOverlap(startTime, endTime, v.startTime, v.endTime);
+      });
+      if (conflict) {
+        setErrorMessage(
+          `W tym terminie odbywa się już wizyta pacjenta ${conflict.patientAlias} (${conflict.startTime} – ${conflict.endTime}).`
+        );
+        return;
+      }
+    }
+
     try {
       setSubmitting(true);
       if (editingVisitId) {
@@ -179,12 +196,18 @@ export function DayVisitsDialog({
       } else {
         resetForm();
       }
-    } catch {
-      setErrorMessage(
-        editingVisitId
-          ? "Nie udało się zapisać zmian. Spróbuj ponownie."
-          : "Nie udało się zapisać wizyty. Spróbuj ponownie."
-      );
+    } catch (err) {
+      if (err instanceof ApiError && err.message) {
+        setErrorMessage(err.message);
+      } else if (err instanceof Error && err.message) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage(
+          editingVisitId
+            ? "Nie udało się zapisać zmian. Spróbuj ponownie."
+            : "Nie udało się zapisać wizyty. Spróbuj ponownie."
+        );
+      }
     } finally {
       setSubmitting(false);
     }

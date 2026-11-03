@@ -1,6 +1,7 @@
 import { clearSessionCookie, readSessionCookie, writeSessionCookie } from "../../auth/cookie";
 import { CUSTOM_SECTION_ICON, DEFAULT_NOTE_SECTIONS, MAX_NOTE_SECTIONS } from "../../catalog/noteSections";
 import { now } from "../../clock";
+import { checkRecurringSeriesConflict, checkSingleVisitConflict } from "../../calendar/conflicts";
 import { addDays, daysBetween, localDate, toISO } from "../../time";
 import type { ApiClient } from "../client";
 import { ApiError } from "../errors";
@@ -399,6 +400,9 @@ export function createMockApi(): ApiClient {
           if (!TIME_RE.test(input.startTime)) throw new ApiError("validation", "startTime");
           if (!TIME_RE.test(input.endTime)) throw new ApiError("validation", "endTime");
           if (!DATE_RE.test(input.date)) throw new ApiError("validation", "date");
+          if (input.startTime >= input.endTime) {
+            throw new ApiError("validation", "Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia.");
+          }
 
           const repeatWeeks =
             input.repeatEveryWeeks && input.repeatEveryWeeks >= 1 && input.repeatEveryWeeks <= 4
@@ -408,6 +412,16 @@ export function createMockApi(): ApiClient {
           const createdAt = toISO(at);
 
           if (repeatWeeks > 0) {
+            const conflict = checkRecurringSeriesConflict(db, {
+              startDate: input.date,
+              everyWeeks: repeatWeeks as 1 | 2 | 3 | 4,
+              startTime: input.startTime,
+              endTime: input.endTime,
+            });
+            if (conflict) {
+              throw new ApiError("conflict", conflict.message);
+            }
+
             const seriesId = "s-" + (db.recurringSeries.length + 1) + "-" + Date.now().toString(36);
             const series: RecurringSeries = {
               id: seriesId,
@@ -433,6 +447,15 @@ export function createMockApi(): ApiClient {
               seriesId: series.id,
             };
           } else {
+            const conflict = checkSingleVisitConflict(db, {
+              date: input.date,
+              startTime: input.startTime,
+              endTime: input.endTime,
+            });
+            if (conflict) {
+              throw new ApiError("conflict", conflict.message);
+            }
+
             const visitId = "v-" + (db.singleVisits.length + 1) + "-" + Date.now().toString(36);
             const single: SingleVisit = {
               id: visitId,
@@ -457,6 +480,29 @@ export function createMockApi(): ApiClient {
           if (!TIME_RE.test(input.startTime)) throw new ApiError("validation", "startTime");
           if (!TIME_RE.test(input.endTime)) throw new ApiError("validation", "endTime");
           if (input.date && !DATE_RE.test(input.date)) throw new ApiError("validation", "date");
+          if (input.startTime >= input.endTime) {
+            throw new ApiError("validation", "Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia.");
+          }
+
+          let targetDate: string;
+          if (visitId.includes(":")) {
+            const [, occurrenceDate] = visitId.split(":");
+            targetDate = input.date ?? occurrenceDate;
+          } else {
+            const v = db.singleVisits.find((x) => x.id === visitId);
+            if (!v) throw new ApiError("not_found", "visit " + visitId);
+            targetDate = input.date ?? v.date;
+          }
+
+          const conflict = checkSingleVisitConflict(db, {
+            date: targetDate,
+            startTime: input.startTime,
+            endTime: input.endTime,
+            ignoredVisitId: visitId,
+          });
+          if (conflict) {
+            throw new ApiError("conflict", conflict.message);
+          }
 
           if (visitId.includes(":")) {
             const [seriesId, occurrenceDate] = visitId.split(":");
