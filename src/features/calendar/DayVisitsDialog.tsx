@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Button, Icon } from "@/components/ds";
 import { Dialog } from "@/components/panel";
 import { api } from "@/lib/api";
@@ -26,7 +26,9 @@ export function DayVisitsDialog({
   const dateStr = localDate(date);
   const formattedDate = `${dayMonth(dateStr)} ${date.getFullYear()}`;
 
-  // Formularz nowej lub edytowanej wizyty
+  const mainContentRef = useRef<HTMLDivElement>(null);
+  const [recordedHeight, setRecordedHeight] = useState<number | null>(null);
+
   const [editingVisitId, setEditingVisitId] = useState<string | null>(null);
   const [selectedPatientId, setSelectedPatientId] = useState("");
   const [startTime, setStartTime] = useState("10:00");
@@ -35,14 +37,17 @@ export function DayVisitsDialog({
   const [repeatWeeks, setRepeatWeeks] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
-  // Stan usuwania wizyt
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmDeleteVisit, setConfirmDeleteVisit] = useState<CalendarVisit | null>(null);
   const [deletingMode, setDeletingMode] = useState<"single" | "series" | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Filtrujemy pacjentów, pomijając zakończonych
   const availablePatients = patients.filter((p) => p.patient.status !== "ended");
+  const displayPatients = editingVisitId
+    ? patients.filter(
+        (p) => p.patient.status !== "ended" || p.patient.id === selectedPatientId
+      )
+    : availablePatients;
 
   const resetForm = () => {
     setEditingVisitId(null);
@@ -56,10 +61,8 @@ export function DayVisitsDialog({
 
   const handleVisitClick = (v: CalendarVisit) => {
     if (editingVisitId === v.id) {
-      // Ponowne kliknięcie - powrót do trybu dodawania
       resetForm();
     } else {
-      // Wypełnienie formularza właściwościami klikniętej wizyty
       setEditingVisitId(v.id);
       setSelectedPatientId(v.patientId);
       setStartTime(v.startTime);
@@ -72,7 +75,6 @@ export function DayVisitsDialog({
 
   const handleStartTimeChange = (newStart: string) => {
     setStartTime(newStart);
-    // Automatycznie ustawiamy domyślny czas trwania na 50 minut
     const [h, m] = newStart.split(":").map(Number);
     if (!isNaN(h) && !isNaN(m)) {
       const totalMinutes = h * 60 + m + 50;
@@ -94,6 +96,7 @@ export function DayVisitsDialog({
         resetForm();
       }
       setConfirmDeleteVisit(null);
+      setRecordedHeight(null);
       onVisitAdded();
     } catch {
       setErrorMessage("Nie udało się usunąć wizyty. Spróbuj ponownie.");
@@ -110,6 +113,7 @@ export function DayVisitsDialog({
       await api.visits.deleteSeries(seriesId);
       resetForm();
       setConfirmDeleteVisit(null);
+      setRecordedHeight(null);
       onVisitAdded();
     } catch {
       setErrorMessage("Nie udało się usunąć serii wizyt. Spróbuj ponownie.");
@@ -120,6 +124,10 @@ export function DayVisitsDialog({
 
   const handleTrashClick = (v: CalendarVisit) => {
     if (v.seriesId) {
+      if (mainContentRef.current) {
+        const h = mainContentRef.current.getBoundingClientRect().height;
+        if (h) setRecordedHeight(Math.round(h));
+      }
       setConfirmDeleteVisit(v);
     } else {
       executeDeleteSingle(v.id);
@@ -186,52 +194,75 @@ export function DayVisitsDialog({
     <Dialog
       labelledBy={confirmDeleteVisit ? "d-confirm-title" : "d-visits-title"}
       onClose={() => {
+        if (deletingMode) return;
         if (confirmDeleteVisit) {
-          if (!deletingMode) setConfirmDeleteVisit(null);
-        } else {
-          onClose();
+          setConfirmDeleteVisit(null);
+          setRecordedHeight(null);
         }
+        onClose();
       }}
+      closeOnScrimClick
     >
       {confirmDeleteVisit ? (
-        /* Widok potwierdzenia usunięcia wizyty cyklicznej wewnątrz Dialogu */
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ display: "flex", alignItems: "flex-start", gap: "14px" }}>
-            <div
-              style={{
-                width: "44px",
-                height: "44px",
-                borderRadius: "14px",
-                background: "var(--surface-muted)",
-                color: "var(--error)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-              }}
-            >
-              <Icon name="delete" size={24} />
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-              <h2 id="d-confirm-title" className="headline" style={{ margin: 0 }}>
-                Usunąć wizytę cykliczną?
-              </h2>
-              <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
-                Wizyta pacjenta <strong>{confirmDeleteVisit.patientAlias}</strong> ({confirmDeleteVisit.startTime} – {confirmDeleteVisit.endTime}) jest częścią zaplanowanej serii powtarzających się spotkań.
-              </p>
-            </div>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+            minHeight: recordedHeight ? `${recordedHeight}px` : "520px",
+            gap: "24px",
+            width: "100%",
+            boxSizing: "border-box",
+            padding: "20px 0",
+          }}
+        >
+          <div
+            style={{
+              width: "56px",
+              height: "56px",
+              borderRadius: "18px",
+              background: "var(--surface-muted)",
+              color: "var(--error)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
+          >
+            <Icon name="delete" size={28} />
           </div>
 
-          <p className="body" style={{ margin: 0, color: "var(--text-secondary)" }}>
-            Wybierz, czy chcesz odwołać jedynie to pojedyncze spotkanie w dniu {formattedDate}, czy usunąć wszystkie wizyty z tej serii:
-          </p>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "10px",
+              maxWidth: "440px",
+            }}
+          >
+            <h2 id="d-confirm-title" className="headline" style={{ margin: 0 }}>
+              Usunąć wizytę cykliczną?
+            </h2>
+            <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
+              Wizyta pacjenta <strong>{confirmDeleteVisit.patientAlias}</strong> (
+              {confirmDeleteVisit.startTime} – {confirmDeleteVisit.endTime}) jest częścią zaplanowanej serii powtarzających się spotkań.
+            </p>
+            <p className="body-sm" style={{ margin: "4px 0 0", color: "var(--text-secondary)" }}>
+              Wybierz, czy chcesz odwołać jedynie to pojedyncze spotkanie w dniu {formattedDate}, czy usunąć wszystkie wizyty z tej serii:
+            </p>
+          </div>
 
           <div
             style={{
               display: "flex",
               flexDirection: "column",
               gap: "10px",
-              marginTop: "8px",
+              width: "100%",
+              maxWidth: "340px",
+              marginTop: "4px",
             }}
           >
             <Button
@@ -254,17 +285,22 @@ export function DayVisitsDialog({
             </Button>
             <Button
               variant="text"
-              onClick={() => setConfirmDeleteVisit(null)}
+              onClick={() => {
+                setConfirmDeleteVisit(null);
+                setRecordedHeight(null);
+              }}
               disabled={Boolean(deletingMode)}
               style={{ marginTop: "4px" }}
             >
-              Wróć / Anuluj
+              Anuluj
             </Button>
           </div>
         </div>
       ) : (
-        /* Domyślny widok listy i formularza */
-        <>
+        <div
+          ref={mainContentRef}
+          style={{ display: "flex", flexDirection: "column", gap: "20px" }}
+        >
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <h2 id="d-visits-title" className="headline" style={{ margin: 0 }}>
               Wizyty: {formattedDate}
@@ -384,7 +420,7 @@ export function DayVisitsDialog({
                         </span>
                         <button
                           type="button"
-                          className="t-action-icon"
+                          className="t-action-icon t-action-icon-danger"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleTrashClick(v);
@@ -393,7 +429,6 @@ export function DayVisitsDialog({
                           aria-label={`Usuń wizytę ${v.patientAlias}`}
                           title={v.seriesId ? "Usuń wizytę (cykliczna)" : "Usuń tę wizytę"}
                           style={{
-                            color: "var(--error)",
                             width: "32px",
                             height: "32px",
                           }}
@@ -452,17 +487,23 @@ export function DayVisitsDialog({
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               <label className="th-field">
                 <span className="caption" style={{ color: "var(--text-secondary)" }}>
-                  Wybór pacjenta
+                  Pacjent
                 </span>
                 <select
                   className="th-input"
                   value={selectedPatientId}
                   onChange={(e) => setSelectedPatientId(e.target.value)}
                   required
+                  disabled={Boolean(editingVisitId)}
+                  title={
+                    editingVisitId
+                      ? "Pacjent przypisany do wizyty nie może być zmieniony w trybie edycji"
+                      : undefined
+                  }
                   style={{ height: "48px" }}
                 >
                   <option value="">Wybierz pacjenta...</option>
-                  {availablePatients.map((p) => (
+                  {displayPatients.map((p) => (
                     <option key={p.patient.id} value={p.patient.id}>
                       {p.patient.alias} ({p.patient.status === "active" ? "W terapii" : "Oczekujący"})
                     </option>
@@ -473,7 +514,7 @@ export function DayVisitsDialog({
               <div style={{ display: "flex", gap: "12px" }}>
                 <label className="th-field" style={{ flex: 1 }}>
                   <span className="caption" style={{ color: "var(--text-secondary)" }}>
-                    Godzina początku
+                    Od
                   </span>
                   <input
                     type="time"
@@ -487,7 +528,7 @@ export function DayVisitsDialog({
 
                 <label className="th-field" style={{ flex: 1 }}>
                   <span className="caption" style={{ color: "var(--text-secondary)" }}>
-                    Godzina końca
+                    Do
                   </span>
                   <input
                     type="time"
@@ -542,8 +583,8 @@ export function DayVisitsDialog({
                     onChange={(e) => setRepeatWeeks(Number(e.target.value))}
                     style={{ height: "48px" }}
                   >
-                    <option value="0">Brak (jednorazowo)</option>
-                    <option value="1">Co 1 tydzień</option>
+                    <option value="0">Wizyta jednorazowa</option>
+                    <option value="1">Co tydzień</option>
                     <option value="2">Co 2 tygodnie</option>
                     <option value="3">Co 3 tygodnie</option>
                     <option value="4">Co 4 tygodnie</option>
@@ -580,7 +621,7 @@ export function DayVisitsDialog({
               </Button>
             </div>
           </form>
-        </>
+        </div>
       )}
     </Dialog>
   );
