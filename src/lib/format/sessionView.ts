@@ -209,19 +209,21 @@ export function formatSessionTasksLead(summary: WeekSummary): string {
   return `Zadania domowe w tym tygodniu: wykonano ${summary.tasksDone} z ${summary.tasksPlanned}.`;
 }
 
+function formatDelta(diff: number): string {
+  if (diff === 0) return "Tyle samo co tydzień wcześniej";
+  if (diff > 0) return `${diff} więcej niż tydzień wcześniej`;
+  return `${-diff} mniej niż tydzień wcześniej`;
+}
+
 /** The three stress stat cards for the dedicated stress moments tab. */
 export function toStressStatCards(summary: WeekSummary): StatCardData[] {
   const m = summary.moments;
   const diff = m.total - m.previousTotal;
-  const delta =
-    diff < 0
-      ? `${-diff} mniej niż tydzień wcześniej`
-      : diff > 0
-        ? `${diff} więcej niż tydzień wcześniej`
-        : "Tyle samo co tydzień wcześniej";
-  const sources: string[] = [];
-  if (m.watch > 0) sources.push(`${m.watch} ${plural(m.watch, "wychwycony", "wychwycone", "wychwyconych")} przez zegarek`);
-  if (m.manual > 0) sources.push(`${m.manual} ${plural(m.manual, "oznaczony", "oznaczone", "oznaczonych")} ręcznie`);
+  const delta = formatDelta(diff);
+  const sources = [
+    m.watch > 0 && `${m.watch} ${plural(m.watch, "wychwycony", "wychwycone", "wychwyconych")} przez zegarek`,
+    m.manual > 0 && `${m.manual} ${plural(m.manual, "oznaczony", "oznaczone", "oznaczonych")} ręcznie`,
+  ].filter((s): s is string => Boolean(s));
 
   const stress: StatCardData = { label: "Momenty stresu", value: String(m.total), delta };
   if (sources.length) stress.caption = sources.join(", ");

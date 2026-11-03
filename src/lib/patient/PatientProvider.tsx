@@ -17,23 +17,32 @@ export interface PatientContextValue {
 
 const PatientContext = createContext<PatientContextValue | null>(null);
 
-/** Where the current segment must go for this patient, or null when it may render. */
-function redirectFor(
-  id: string,
-  segment: string | null,
-  p: PatientSummary | null,
-  config: PatientConfig | null,
+const SEGMENT_WIDGET_MAP: Record<string, keyof PatientConfig["widgets"]> = {
+  homework: "homework",
+  notes: "notes",
+  "stress-moments": "stress",
+};
+export function redirectFor(
+    id: string,
+    segment: string | null,
+    p: PatientSummary | null,
+    config: PatientConfig | null,
 ): string | null {
-  if (!p) return "/patients";
-  const status = p.patient.status;
-  if (segment === "connection") return status === "pending" ? null : status === "ended" ? "/patients" : `/patients/${id}/config`;
-  if (status === "pending") return `/patients/${id}/connection`;
-  if (status === "ended") return "/patients";
-  // Route Guard: blokada wyłączonych zakładek
-  if (config && config.widgets) {
-    if (segment === "homework" && !config.widgets.homework) return `/patients/${id}/config`;
-    if (segment === "notes" && !config.widgets.notes) return `/patients/${id}/config`;
-    if (segment === "stress-moments" && !config.widgets.stress) return `/patients/${id}/config`;
+  if (!p || p.patient.status === "ended") return "/patients";
+  const { status } = p.patient;
+  const configUrl = `/patients/${id}/config`;
+
+  if (status === "pending") {
+    return segment === "connection" ? null : `/patients/${id}/connection`;
+  }
+
+  if (segment === "connection") return configUrl;
+
+  if (segment && config?.widgets) {
+    const widgetKey = SEGMENT_WIDGET_MAP[segment];
+    if (widgetKey && !config.widgets[widgetKey]) {
+      return configUrl;
+    }
   }
   return null;
 }
