@@ -334,8 +334,8 @@ export function DayVisitsDialog({
                         padding: "10px 14px",
                         borderRadius: "var(--radius-sm)",
                         background: isSelected ? "var(--surface)" : "var(--surface-muted)",
-                        border: isSelected ? "2px solid var(--primary)" : "1px solid var(--outline)",
-                        boxShadow: isSelected ? "inset 0 0 0 1px var(--primary)" : undefined,
+                        border: "1px solid " + (isSelected ? "var(--primary)" : "var(--outline)"),
+                        boxShadow: isSelected ? "0 0 0 1px var(--primary)" : "none",
                         cursor: "pointer",
                         transition: "all 150ms ease",
                       }}
@@ -420,19 +420,30 @@ export function DayVisitsDialog({
 
           {/* Formularz dodawania lub modyfikowania wizyty */}
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h3 className="title-sm" style={{ margin: 0, display: "flex", alignItems: "center", gap: "6px" }}>
-                {editingVisitId ? (
-                  <>
-                    <Icon name="edit" size={18} style={{ color: "var(--primary)" }} />
-                    <span>Modyfikuj wizytę</span>
-                  </>
-                ) : (
-                  <span>Dodaj wizytę</span>
-                )}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                height: "36px",
+                minHeight: "36px",
+              }}
+            >
+              <h3 className="title-sm" style={{ margin: 0 }}>
+                {editingVisitId ? "Modyfikuj wizytę" : "Dodaj wizytę"}
               </h3>
               {editingVisitId ? (
-                <Button variant="text" size="small" onClick={resetForm}>
+                <Button
+                  variant="text"
+                  size="small"
+                  onClick={resetForm}
+                  style={{
+                    height: "32px",
+                    minHeight: "32px",
+                    padding: "0 10px",
+                    fontSize: "13px",
+                  }}
+                >
                   Anuluj edycję
                 </Button>
               ) : null}
@@ -448,6 +459,7 @@ export function DayVisitsDialog({
                   value={selectedPatientId}
                   onChange={(e) => setSelectedPatientId(e.target.value)}
                   required
+                  style={{ height: "48px" }}
                 >
                   <option value="">Wybierz pacjenta...</option>
                   {availablePatients.map((p) => (
@@ -457,39 +469,6 @@ export function DayVisitsDialog({
                   ))}
                 </select>
               </label>
-
-              {editingVisitId ? (
-                <>
-                  <label className="th-field">
-                    <span className="caption" style={{ color: "var(--text-secondary)" }}>
-                      Data wizyty
-                    </span>
-                    <input
-                      type="date"
-                      className="th-input"
-                      value={visitDate}
-                      onChange={(e) => setVisitDate(e.target.value)}
-                      required
-                    />
-                  </label>
-                  {visitDate && /^\d{4}-\d{2}-\d{2}$/.test(visitDate) && visitDate !== dateStr ? (
-                    <span
-                      className="caption"
-                      style={{
-                        color: "var(--primary)",
-                        marginTop: "-4px",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "6px",
-                        fontWeight: 500,
-                      }}
-                    >
-                      <Icon name="event" size={16} />
-                      Wizyta zostanie przeniesiona z {dayMonth(dateStr)} na {dayMonth(visitDate)} {visitDate.slice(0, 4)}.
-                    </span>
-                  ) : null}
-                </>
-              ) : null}
 
               <div style={{ display: "flex", gap: "12px" }}>
                 <label className="th-field" style={{ flex: 1 }}>
@@ -502,6 +481,7 @@ export function DayVisitsDialog({
                     value={startTime}
                     onChange={(e) => handleStartTimeChange(e.target.value)}
                     required
+                    style={{ height: "48px" }}
                   />
                 </label>
 
@@ -515,42 +495,61 @@ export function DayVisitsDialog({
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     required
+                    style={{ height: "48px" }}
                   />
                 </label>
               </div>
 
-              {/* Opcja powtarzania wizyt co 1/2/3/4 tygodnie (tylko przy dodawaniu nowej wizyty) */}
-              {!editingVisitId ? (
-                <>
-                  <div style={{ display: "flex", gap: "12px", flexWrap: "wrap" }}>
-                    <label className="th-field" style={{ flex: 1 }}>
-                      <span className="caption" style={{ color: "var(--text-secondary)" }}>
-                        Powtarzanie wizyty
-                      </span>
-                      <select
-                        className="th-input"
-                        value={repeatWeeks}
-                        onChange={(e) => setRepeatWeeks(Number(e.target.value))}
-                      >
-                        <option value="0">Brak (jednorazowo)</option>
-                        <option value="1">Co 1 tydzień</option>
-                        <option value="2">Co 2 tygodnie</option>
-                        <option value="3">Co 3 tygodnie</option>
-                        <option value="4">Co 4 tygodnie</option>
-                      </select>
-                    </label>
-                  </div>
-
-                  {repeatWeeks > 0 ? (
+              {/* Trzecie pole: w trybie edycji - Data wizyty; w trybie dodawania - Powtarzanie wizyty */}
+              {editingVisitId ? (
+                <label className="th-field">
+                  <span className="caption" style={{ color: "var(--text-secondary)" }}>
+                    Data wizyty
+                  </span>
+                  <input
+                    type="date"
+                    className="th-input"
+                    value={visitDate}
+                    onChange={(e) => setVisitDate(e.target.value)}
+                    required
+                    style={{ height: "48px" }}
+                  />
+                  {visitDate && /^\d{4}-\d{2}-\d{2}$/.test(visitDate) && visitDate !== dateStr ? (
                     <span
                       className="caption"
-                      style={{ color: "var(--text-secondary)", marginTop: "-4px" }}
+                      style={{
+                        color: "var(--primary)",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        fontWeight: 500,
+                        marginTop: "2px",
+                      }}
                     >
-                      Wizyta będzie powtarzać się co {repeatWeeks === 1 ? "1 tydzień" : `${repeatWeeks} tygodnie`} bezterminowo. Każdą wizytę można w razie potrzeby zmodyfikować lub usunąć osobno.
+                      <Icon name="event" size={16} />
+                      Wizyta zostanie przeniesiona z {dayMonth(dateStr)} na {dayMonth(visitDate)} {visitDate.slice(0, 4)}.
                     </span>
                   ) : null}
-                </>
-              ) : null}
+                </label>
+              ) : (
+                <label className="th-field">
+                  <span className="caption" style={{ color: "var(--text-secondary)" }}>
+                    Powtarzanie wizyty
+                  </span>
+                  <select
+                    className="th-input"
+                    value={repeatWeeks}
+                    onChange={(e) => setRepeatWeeks(Number(e.target.value))}
+                    style={{ height: "48px" }}
+                  >
+                    <option value="0">Brak (jednorazowo)</option>
+                    <option value="1">Co 1 tydzień</option>
+                    <option value="2">Co 2 tygodnie</option>
+                    <option value="3">Co 3 tygodnie</option>
+                    <option value="4">Co 4 tygodnie</option>
+                  </select>
+                </label>
+              )}
 
               {errorMessage ? (
                 <p className="caption" style={{ color: "var(--error)", margin: 0 }}>

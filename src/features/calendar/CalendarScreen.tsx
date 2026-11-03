@@ -137,14 +137,9 @@ export function CalendarScreen() {
           justifyContent: "space-between",
         }}
       >
-        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-          <h1 className="display" style={{ margin: 0 }}>
-            Kalendarz wizyt
-          </h1>
-          <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
-            {MONTH_NAMES[currentMonthIndex]} {currentYear}
-          </p>
-        </div>
+        <h1 className="display" style={{ margin: 0 }}>
+          Kalendarz wizyt
+        </h1>
 
         {/* Przyciski nawigacji w prawym górnym rogu */}
         <div
