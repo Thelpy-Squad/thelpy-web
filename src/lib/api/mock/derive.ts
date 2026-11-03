@@ -9,6 +9,8 @@ import type {
   Session,
   SessionView,
   SharedNote,
+  StressView,
+  TaskProgressRow,
   WeekSummary,
   WeekdayShort,
 } from "../types";
@@ -234,4 +236,33 @@ export function sessionView(db: MockDb, patient: Patient, now: Date): SessionVie
     summary: weekSummary(db, patient, window),
     sharedNote: visibleSharedNote(db, session.id, now),
   };
+}
+
+/** Stress view for patient, available anytime (Variant B). Window is week up to next session (or rolling 7 days). */
+export function stressView(db: MockDb, patient: Patient, now: Date): StressView {
+  const sessions = generateSessions(db, patient, now);
+  const next = upcomingSessions(db, patient, now)[0] ?? null;
+  const window = next
+    ? weekWindow(sessions, next)
+    : { from: addDays(localDate(now), -6), to: localDate(now) };
+  return {
+    window,
+    summary: weekSummary(db, patient, window),
+  };
+}
+
+/** Task completion progress for the current week window. */
+export function taskProgress(db: MockDb, patient: Patient, now: Date): TaskProgressRow[] {
+  const sessions = generateSessions(db, patient, now);
+  const next = upcomingSessions(db, patient, now)[0] ?? null;
+  const window = next
+    ? weekWindow(sessions, next)
+    : { from: addDays(localDate(now), -6), to: localDate(now) };
+  const ws = weekSummary(db, patient, window);
+  return ws.tasks.map((t) => ({
+    taskId: t.taskId,
+    title: t.title,
+    percent: t.planned === 0 ? 0 : Math.round((t.done / t.planned) * 100),
+    label: `${t.done} z ${t.planned}`,
+  }));
 }

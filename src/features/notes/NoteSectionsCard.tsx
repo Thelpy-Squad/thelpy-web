@@ -27,7 +27,7 @@ export function NoteSectionsCard({ sections, newTitle, onNewTitleChange, onAdd, 
     <section
       className="t-card"
       aria-labelledby="h-notes"
-      style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+      style={{ display: "flex", flexDirection: "column", gap: "12px", width: "100%", boxSizing: "border-box" }}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
         <h2 id="h-notes" className="title" style={{ margin: 0 }}>

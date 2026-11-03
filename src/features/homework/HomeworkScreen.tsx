@@ -2,13 +2,11 @@
 
 import { useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { useEffect } from "react";
-import { Button } from "@/components/ds";
 import { PatientHeader, ScreenError, ScreenLoading, useSnackbar } from "@/components/panel";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks/useApi";
 import { usePatient } from "@/lib/patient/PatientProvider";
-import { formatHomeworkSubtitle } from "@/lib/format";
-import { ActiveTaskSection, DoneTaskSection } from "./TaskCards";
+import { ActiveTaskSection, DoneTaskSection, TaskStatsSection } from "./TaskCards";
 import { TaskEditorPanel } from "./TaskEditorPanel";
 
 /**
@@ -22,7 +20,13 @@ export function HomeworkScreen() {
   const router = useRouter();
   const { show } = useSnackbar();
   const listHref = `/patients/${id}/homework`;
-  const { data: tasks, error, loading, reload } = useApi(() => api.homework.list(id), [id]);
+  const { data: tasks, error, loading, reload: reloadTasks } = useApi(() => api.homework.list(id), [id]);
+  const { data: progress, reload: reloadProgress } = useApi(() => api.homework.getProgress(id), [id]);
+
+  const reload = () => {
+    reloadTasks();
+    reloadProgress();
+  };
 
   const mode: "list" | "new" | "edit" = segment === null ? "list" : segment === "new" ? "new" : "edit";
   const selected = mode === "edit" && tasks ? tasks.find((t) => t.id === segment) : undefined;
@@ -50,6 +54,8 @@ export function HomeworkScreen() {
     }
   }
 
+  const divider = <hr style={{ border: "none", borderTop: "1px solid var(--outline)", margin: 0, width: "100%" }} />;
+
   return (
     <main
       style={{
@@ -59,40 +65,46 @@ export function HomeworkScreen() {
         padding: "24px 40px 40px",
         display: "flex",
         flexDirection: "column",
-        gap: "20px",
+        gap: "24px",
       }}
     >
-      <PatientHeader
-        subtitle={formatHomeworkSubtitle(tasks)}
-        tab="homework"
-        right={
-          <Button
-            variant={mode === "list" ? "filled" : "tonal"}
-            icon="add"
-            href={`/patients/${id}/homework/new`}
-            style={{ textDecoration: "none" }}
-          >
-            Nowe zadanie
-          </Button>
-        }
-      />
+      <PatientHeader tab="homework" />
       {mode !== "list" ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
-          <div style={{ flex: "1 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div style={{ flex: "1 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: "24px" }}>
+            <TaskStatsSection rows={progress ?? []} />
+            {divider}
             <ActiveTaskSection
               tasks={active}
               patientId={id}
               selectedId={editing ? (selected?.id ?? null) : null}
-              constrained={false}
+              buttonVariant="tonal"
             />
-            <DoneTaskSection tasks={done} onRestore={restore} constrained={false} />
+            {done.length > 0 && (
+              <>
+                {divider}
+                <DoneTaskSection tasks={done} onRestore={restore} />
+              </>
+            )}
           </div>
           <TaskEditorPanel key={editing ? selected?.id : "new"} patientId={id} task={selected ?? null} onSaved={reload} />
         </div>
       ) : (
         <>
-          <ActiveTaskSection tasks={active} patientId={id} selectedId={null} constrained />
-          <DoneTaskSection tasks={done} onRestore={restore} constrained />
+          <TaskStatsSection rows={progress ?? []} />
+          {divider}
+          <ActiveTaskSection
+            tasks={active}
+            patientId={id}
+            selectedId={null}
+            buttonVariant="filled"
+          />
+          {done.length > 0 && (
+            <>
+              {divider}
+              <DoneTaskSection tasks={done} onRestore={restore} />
+            </>
+          )}
         </>
       )}
     </main>

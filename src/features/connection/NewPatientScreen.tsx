@@ -11,7 +11,7 @@ import { useApi } from "@/lib/hooks/useApi";
 import { ConnectionCodeCard } from "./ConnectionCodeCard";
 import { PatientDataCard, type PatientDataValue } from "./PatientDataCard";
 
-/** T03 "Nowy pacjent": creates the pseudonym draft, sets the session slot and shows the pairing code. */
+/** T03 „Nowy pacjent": creates the pseudonym draft, sets the session slot and shows the pairing code. */
 export function NewPatientScreen() {
   const { data: draft, error, loading, reload } = useApi(() => api.patients.getDraft(), []);
 
@@ -33,19 +33,21 @@ function NewPatientForm({
   const router = useRouter();
   const { show } = useSnackbar();
   const [form, setForm] = useState<PatientDataValue>({
+    alias: draft.alias,
     therapyStartDate: draft.defaults.therapyStartDate,
     weekday: draft.defaults.schedule.weekday,
     time: draft.defaults.schedule.time,
     frequency: draft.defaults.schedule.frequency,
   });
   const [saving, setSaving] = useState(false);
-  const canSave = form.therapyStartDate !== "" && form.time !== "";
+  const canSave = form.therapyStartDate !== "" && form.time !== "" && form.alias.trim() !== "";
 
   async function save() {
     setSaving(true);
     try {
       await api.patients.create({
         draftId: draft.id,
+        alias: form.alias.trim(),
         therapyStartDate: form.therapyStartDate,
         schedule: {
           weekday: form.weekday,
@@ -84,7 +86,7 @@ function NewPatientForm({
       </header>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
-        <PatientDataCard alias={draft.alias} value={form} onChange={setForm} readOnly={false} />
+        <PatientDataCard value={form} onChange={setForm} readOnly={false} />
         <ConnectionCodeCard
           code={draft.code}
           onRegenerate={onRefreshCode}

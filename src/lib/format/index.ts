@@ -33,7 +33,11 @@ export {
   formatPreviewCaption,
   formatUnlockedSubtitle,
   formatSessionLead,
+  formatStressLead,
+  formatSessionTasksLead,
   toStatCards,
+  toStressStatCards,
+  toTaskStatCard,
   DAY_LABELS,
   toDayBars,
   toHeatRows,
@@ -45,3 +49,4 @@ export {
   type StatCardData,
   type TaskProgressRow,
 } from "./sessionView";
+export { dayRange } from "./polish";

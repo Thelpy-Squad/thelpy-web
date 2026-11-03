@@ -23,6 +23,8 @@ import {
   orderSummaries,
   orderTasks,
   sessionView,
+  stressView,
+  taskProgress,
   summarize,
   upcomingSessions,
 } from "./derive";
@@ -169,11 +171,12 @@ export function createMockApi(): ApiClient {
           if (!draft || draft.id !== input.draftId) throw new ApiError("conflict", "draft is gone");
           if (!DATE_RE.test(input.therapyStartDate)) throw new ApiError("validation", "therapyStartDate");
           validateSchedule(input.schedule);
-          const id = draft.alias.toLowerCase();
+          const alias = input.alias.trim() || draft.alias;
+          const id = alias.toLowerCase().replace(/\s+/g, "-");
           if (db.patients.some((p) => p.id === id)) throw new ApiError("conflict", "alias taken");
           const patient = {
             id,
-            alias: draft.alias,
+            alias,
             status: "pending" as const,
             createdAt: toISO(at),
             therapyStartDate: input.therapyStartDate,
@@ -253,6 +256,10 @@ export function createMockApi(): ApiClient {
         }, true),
     },
 
+    stress: {
+      getView: (patientId) => run((db, at) => stressView(db, findPatient(db, patientId), at)),
+    },
+
     homework: {
       list: (patientId) =>
         run((db) => {
@@ -290,6 +297,7 @@ export function createMockApi(): ApiClient {
           t.updatedAt = toISO(at);
           return t;
         }, true),
+      getProgress: (patientId) => run((db, at) => taskProgress(db, findPatient(db, patientId), at)),
     },
 
     visits: {

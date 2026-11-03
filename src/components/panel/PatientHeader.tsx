@@ -1,16 +1,38 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { formatPatientSubtitle } from "@/lib/format";
 import { usePatient } from "@/lib/patient/PatientProvider";
 import { Crumb } from "./Crumb";
-import { PatientTabs, type PatientTab } from "./PatientTabs";
+import type { PatientTab } from "./PatientTabs";
 
-/** Crumb + alias h1 + subtitle (+ right slot) + tabs. Used by T04–T07. */
-export function PatientHeader({ subtitle, right, tab }: { subtitle: string; right?: ReactNode; tab: PatientTab }) {
+export interface PatientHeaderProps {
+  subtitle?: string;
+  right?: ReactNode;
+  tab?: PatientTab;
+  crumbHref?: string;
+  crumbLabel?: string;
+}
+
+/** Crumb + alias h1 + subtitle (+ right slot). Used by patient screens. */
+export function PatientHeader({
+  subtitle,
+  right,
+  tab = "config",
+  crumbHref,
+  crumbLabel,
+}: PatientHeaderProps) {
   const { patient } = usePatient();
+  const text = subtitle ?? formatPatientSubtitle(patient.patient);
+  const id = patient.patient.id;
+
+  const isConfig = tab === "config";
+  const href = crumbHref ?? (isConfig ? "/patients" : `/patients/${id}/config`);
+  const label = crumbLabel ?? (isConfig ? "Pacjenci" : "Konfiguracja");
+
   return (
     <header style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-      <Crumb />
+      <Crumb href={href} label={label} />
       <div
         style={{
           display: "flex",
@@ -25,12 +47,11 @@ export function PatientHeader({ subtitle, right, tab }: { subtitle: string; righ
             {patient.patient.alias}
           </h1>
           <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
-            {subtitle}
+            {text}
           </p>
         </div>
         {right}
       </div>
-      <PatientTabs active={tab} />
     </header>
   );
 }

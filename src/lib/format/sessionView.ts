@@ -193,3 +193,56 @@ export function formatSharedAt(note: SharedNote): string {
 export function formatMomentLabel(moment: SharedMoment): string {
   return `Moment: ${WEEKDAY_NOMINATIVE[wdIndex(dateOf(moment.occurredAt))]}, ${hm(moment.occurredAt)}`;
 }
+
+
+/** 'W tym tygodniu 5 momentów stresu, najczęściej rano.' */
+export function formatStressLead(moments: WeekSummary["moments"]): string {
+  if (moments.total === 0) return "W tym tygodniu bez zarejestrowanych momentów stresu.";
+  const noun = plural(moments.total, "moment stresu", "momenty stresu", "momentów stresu");
+  const top = moments.topPartOfDay ? `, najczęściej ${PART_ADVERB[moments.topPartOfDay]}` : "";
+  return `W tym tygodniu ${moments.total} ${noun}${top}.`;
+}
+
+/** Lead for the session overview: tasks focus. */
+export function formatSessionTasksLead(summary: WeekSummary): string {
+  if (summary.tasksPlanned === 0) return "Brak zaplanowanych zadań domowych na ten tydzień.";
+  return `Zadania domowe w tym tygodniu: wykonano ${summary.tasksDone} z ${summary.tasksPlanned}.`;
+}
+
+function formatDelta(diff: number): string {
+  if (diff === 0) return "Tyle samo co tydzień wcześniej";
+  if (diff > 0) return `${diff} więcej niż tydzień wcześniej`;
+  return `${-diff} mniej niż tydzień wcześniej`;
+}
+
+/** The three stress stat cards for the dedicated stress moments tab. */
+export function toStressStatCards(summary: WeekSummary): StatCardData[] {
+  const m = summary.moments;
+  const diff = m.total - m.previousTotal;
+  const delta = formatDelta(diff);
+  const sources = [
+    m.watch > 0 && `${m.watch} ${plural(m.watch, "wychwycony", "wychwycone", "wychwyconych")} przez zegarek`,
+    m.manual > 0 && `${m.manual} ${plural(m.manual, "oznaczony", "oznaczone", "oznaczonych")} ręcznie`,
+  ].filter((s): s is string => Boolean(s));
+
+  const stress: StatCardData = { label: "Momenty stresu", value: String(m.total), delta };
+  if (sources.length) stress.caption = sources.join(", ");
+
+  const top: StatCardData = m.topPartOfDay
+    ? {
+        label: "Najczęstsza pora",
+        value: PART_LABEL[m.topPartOfDay],
+        caption: `${m.topPartOfDayCount} z ${m.total} ${m.total === 1 ? "momentu" : "momentów"} ${PART_RANGE[m.topPartOfDay]}`,
+      }
+    : { label: "Najczęstsza pora", value: "—" };
+
+  return [stress, top];
+}
+
+/** Task stat card for session view. */
+export function toTaskStatCard(summary: WeekSummary): StatCardData {
+  const tasks: StatCardData = { label: "Zadania domowe", value: `${summary.tasksDone} z ${summary.tasksPlanned}` };
+  const tc = tasksCaption(summary);
+  if (tc) tasks.caption = tc;
+  return tasks;
+}
