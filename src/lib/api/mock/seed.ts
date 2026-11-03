@@ -54,6 +54,9 @@ export function emptySeed(): MockDb {
     moments: [],
     sharedNotes: [],
     viewOpens: {},
+    visits: [],
+    singleVisits: [],
+    recurringSeries: [],
   };
 }
 
@@ -300,6 +303,32 @@ export function defaultSeed(): MockDb {
           },
         },
       ],
+    },
+  ];
+
+  db.singleVisits = [];
+  db.recurringSeries = [
+    {
+      id: "s-p27",
+      patientId: "p-27",
+      patientAlias: "P-27",
+      startDate: "2025-10-02",
+      startTime: "17:00",
+      endTime: "17:50",
+      everyWeeks: 1,
+      overrides: {},
+      createdAt: w("2025-10-02T12:00"),
+    },
+    {
+      id: "s-p31",
+      patientId: "p-31",
+      patientAlias: "P-31",
+      startDate: "2025-09-05",
+      startTime: "12:00",
+      endTime: "12:50",
+      everyWeeks: 1,
+      overrides: {},
+      createdAt: w("2025-09-04T12:00"),
     },
   ];
 

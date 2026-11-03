@@ -55,5 +55,12 @@ export function createHttpApi(baseUrl: string): ApiClient {
       update: ni("homework.update"),
       restore: ni("homework.restore"),
     },
+    visits: {
+      list: ni("visits.list"),
+      create: ni("visits.create"),
+      update: ni("visits.update"),
+      delete: ni("visits.delete"),
+      deleteSeries: ni("visits.deleteSeries"),
+    },
   };
 }

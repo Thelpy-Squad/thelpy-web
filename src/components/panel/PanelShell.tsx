@@ -1,12 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { WebSidebar, type NavItem } from "@/components/ds/WebSidebar";
 import { useSession } from "@/lib/auth/AuthProvider";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "patients", label: "Pacjenci", icon: "group", href: "/patients" },
+  { id: "calendar", label: "Kalendarz", icon: "calendar_month", href: "/calendar" },
   { id: "tasks", label: "Zadania domowe", icon: "checklist" },
   { id: "settings", label: "Ustawienia", icon: "settings" },
 ];
@@ -15,24 +16,31 @@ const NAV_ITEMS: NavItem[] = [
 export function PanelShell({ children }: { children: ReactNode }) {
   const { therapist, logout } = useSession();
   const router = useRouter();
+  const pathname = usePathname();
+
+  const activeItem = NAV_ITEMS.find(
+    (item) => item.href && (pathname === item.href || pathname.startsWith(`${item.href}/`))
+  );
+  const active = activeItem?.id;
+
   return (
     <div
       id="panel-app"
       style={{
         width: "100%",
-        minHeight: "100vh",
+        height: "100vh",
         boxSizing: "border-box",
         display: "flex",
-        flexWrap: "wrap",
         background: "var(--background)",
         color: "var(--text-primary)",
         fontFamily: "var(--font-sans)",
+        overflow: "hidden"
       }}
     >
       <div style={{ flex: "0 0 248px", display: "flex" }}>
         <WebSidebar
           items={NAV_ITEMS}
-          active="patients"
+          active={active}
           therapist={therapist?.name}
           center={therapist?.center}
           onLogout={async () => {
@@ -41,7 +49,9 @@ export function PanelShell({ children }: { children: ReactNode }) {
           }}
         />
       </div>
-      {children}
+      <div style={{ flex: 1, overflow: "auto", minWidth: 0 }}>
+        {children}
+      </div>
     </div>
   );
 }

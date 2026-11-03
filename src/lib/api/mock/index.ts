@@ -1,10 +1,13 @@
 import { clearSessionCookie, readSessionCookie, writeSessionCookie } from "../../auth/cookie";
 import { CUSTOM_SECTION_ICON, DEFAULT_NOTE_SECTIONS, MAX_NOTE_SECTIONS } from "../../catalog/noteSections";
 import { now } from "../../clock";
-import { localDate, toISO } from "../../time";
+import { addDays, daysBetween, localDate, toISO } from "../../time";
 import type { ApiClient } from "../client";
 import { ApiError } from "../errors";
 import type {
+  CalendarVisit,
+  CreateVisitInput,
+  UpdateVisitInput,
   HomeworkTask,
   HomeworkTaskInput,
   PairingCode,
@@ -23,7 +26,7 @@ import {
   upcomingSessions,
 } from "./derive";
 import { defaultConfig } from "./seed";
-import { loadDb, saveDb, type MockDb } from "./store";
+import { loadDb, saveDb, type MockDb, type RecurringSeries, type SingleVisit } from "./store";
 
 export const MOCK_LATENCY_MS = 150;
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -285,6 +288,264 @@ export function createMockApi(): ApiClient {
           t.doneMeta = null;
           t.updatedAt = toISO(at);
           return t;
+        }, true),
+    },
+
+    visits: {
+      list: (monthOrDate?: string) =>
+        run((db, at) => {
+          db.singleVisits ??= [];
+          db.recurringSeries ??= [];
+
+          // Migrate legacy db.visits if any
+          if (db.visits && db.visits.length > 0) {
+            for (const v of db.visits) {
+              db.singleVisits.push({
+                id: v.id,
+                patientId: v.patientId,
+                patientAlias: v.patientAlias,
+                date: v.date,
+                startTime: v.startTime,
+                endTime: v.endTime,
+                createdAt: v.createdAt,
+              });
+            }
+            db.visits = [];
+          }
+
+          const targetDate = monthOrDate
+            ? monthOrDate.length === 7
+              ? `${monthOrDate}-01`
+              : monthOrDate
+            : localDate(at);
+
+          const [yStr, mStr] = targetDate.split("-");
+          const firstOfMonth = `${yStr}-${mStr}-01`;
+          const rangeStart = addDays(firstOfMonth, -14);
+          const rangeEnd = addDays(firstOfMonth, 45);
+
+          const result: CalendarVisit[] = [];
+
+          // 1. Wizyty jednorazowe mieszczące się w wyświetlanym oknie kalendarza
+          for (const sv of db.singleVisits) {
+            if (sv.date >= rangeStart && sv.date <= rangeEnd) {
+              result.push({
+                id: sv.id,
+                patientId: sv.patientId,
+                patientAlias: sv.patientAlias,
+                date: sv.date,
+                startTime: sv.startTime,
+                endTime: sv.endTime,
+                createdAt: sv.createdAt,
+              });
+            }
+          }
+
+          // 2. Dynamiczne rozwijanie serii cyklicznych w nieskończoność dla danego zakresu
+          for (const series of db.recurringSeries) {
+            const stepDays = series.everyWeeks * 7;
+            if (series.startDate > rangeEnd) continue;
+
+            let cur = series.startDate;
+            if (cur < rangeStart) {
+              const diff = daysBetween(cur, rangeStart);
+              const steps = Math.floor(diff / stepDays);
+              cur = addDays(cur, Math.max(0, steps) * stepDays);
+              while (cur < rangeStart) {
+                cur = addDays(cur, stepDays);
+              }
+            }
+
+            while (cur <= rangeEnd) {
+              const override = series.overrides?.[cur];
+              if (!override?.cancelled) {
+                let pAlias = series.patientAlias;
+                let pId = series.patientId;
+                if (override?.patientId && override.patientId !== pId) {
+                  const p = db.patients.find((x) => x.id === override.patientId);
+                  if (p) {
+                    pAlias = p.alias;
+                    pId = p.id;
+                  }
+                }
+
+                result.push({
+                  id: `${series.id}:${cur}`,
+                  patientId: pId,
+                  patientAlias: pAlias,
+                  date: cur,
+                  startTime: override?.startTime ?? series.startTime,
+                  endTime: override?.endTime ?? series.endTime,
+                  createdAt: series.createdAt,
+                  seriesId: series.id,
+                });
+              }
+              cur = addDays(cur, stepDays);
+            }
+          }
+
+          // Sortujemy rosnąco po dacie i godzinie rozpoczęcia
+          return result.sort((a, b) => {
+            if (a.date !== b.date) return a.date.localeCompare(b.date);
+            return a.startTime.localeCompare(b.startTime);
+          });
+        }),
+
+      create: (input: CreateVisitInput) =>
+        run((db, at) => {
+          db.singleVisits ??= [];
+          db.recurringSeries ??= [];
+          const p = findPatient(db, input.patientId);
+          if (!TIME_RE.test(input.startTime)) throw new ApiError("validation", "startTime");
+          if (!TIME_RE.test(input.endTime)) throw new ApiError("validation", "endTime");
+          if (!DATE_RE.test(input.date)) throw new ApiError("validation", "date");
+
+          const repeatWeeks =
+            input.repeatEveryWeeks && input.repeatEveryWeeks >= 1 && input.repeatEveryWeeks <= 4
+              ? (input.repeatEveryWeeks as 1 | 2 | 3 | 4)
+              : 0;
+
+          const createdAt = toISO(at);
+
+          if (repeatWeeks > 0) {
+            const seriesId = "s-" + (db.recurringSeries.length + 1) + "-" + Date.now().toString(36);
+            const series: RecurringSeries = {
+              id: seriesId,
+              patientId: p.id,
+              patientAlias: p.alias,
+              startDate: input.date,
+              startTime: input.startTime,
+              endTime: input.endTime,
+              everyWeeks: repeatWeeks as 1 | 2 | 3 | 4,
+              overrides: {},
+              createdAt,
+            };
+            db.recurringSeries.push(series);
+
+            return {
+              id: `${series.id}:${input.date}`,
+              patientId: p.id,
+              patientAlias: p.alias,
+              date: input.date,
+              startTime: input.startTime,
+              endTime: input.endTime,
+              createdAt,
+              seriesId: series.id,
+            };
+          } else {
+            const visitId = "v-" + (db.singleVisits.length + 1) + "-" + Date.now().toString(36);
+            const single: SingleVisit = {
+              id: visitId,
+              patientId: p.id,
+              patientAlias: p.alias,
+              date: input.date,
+              startTime: input.startTime,
+              endTime: input.endTime,
+              createdAt,
+            };
+            db.singleVisits.push(single);
+
+            return { ...single };
+          }
+        }, true),
+
+      update: (visitId: string, input: UpdateVisitInput) =>
+        run((db, at) => {
+          db.singleVisits ??= [];
+          db.recurringSeries ??= [];
+          const p = findPatient(db, input.patientId);
+          if (!TIME_RE.test(input.startTime)) throw new ApiError("validation", "startTime");
+          if (!TIME_RE.test(input.endTime)) throw new ApiError("validation", "endTime");
+          if (input.date && !DATE_RE.test(input.date)) throw new ApiError("validation", "date");
+
+          if (visitId.includes(":")) {
+            const [seriesId, occurrenceDate] = visitId.split(":");
+            const series = db.recurringSeries.find((x) => x.id === seriesId);
+            if (!series) throw new ApiError("not_found", "visit series " + seriesId);
+
+            series.overrides ??= {};
+
+            // Jeśli data została zmieniona (np. przeniesienie z 16.10 na 18.10),
+            // odłączamy to wystąpienie od serii cyklicznej:
+            // 1. Oznaczamy pierwotne wystąpienie jako odwołane (cancelled) w serii
+            // 2. Tworzymy niezależną wizytę jednorazową w nowym wybranym terminie
+            if (input.date && input.date !== occurrenceDate) {
+              series.overrides[occurrenceDate] = {
+                originalDate: occurrenceDate,
+                cancelled: true,
+              };
+
+              const singleId = "v-" + (db.singleVisits.length + 1) + "-" + Date.now().toString(36);
+              const detachedVisit: SingleVisit = {
+                id: singleId,
+                patientId: p.id,
+                patientAlias: p.alias,
+                date: input.date,
+                startTime: input.startTime,
+                endTime: input.endTime,
+                createdAt: toISO(at),
+              };
+              db.singleVisits.push(detachedVisit);
+
+              return { ...detachedVisit };
+            } else {
+              series.overrides[occurrenceDate] = {
+                originalDate: occurrenceDate,
+                patientId: p.id,
+                startTime: input.startTime,
+                endTime: input.endTime,
+              };
+
+              return {
+                id: visitId,
+                patientId: p.id,
+                patientAlias: p.alias,
+                date: occurrenceDate,
+                startTime: input.startTime,
+                endTime: input.endTime,
+                createdAt: series.createdAt,
+                seriesId: series.id,
+              };
+            }
+          } else {
+            const v = db.singleVisits.find((x) => x.id === visitId);
+            if (!v) throw new ApiError("not_found", "visit " + visitId);
+
+            v.patientId = p.id;
+            v.patientAlias = p.alias;
+            v.startTime = input.startTime;
+            v.endTime = input.endTime;
+            if (input.date) v.date = input.date;
+            return { ...v };
+          }
+        }, true),
+
+      delete: (visitId: string) =>
+        run((db) => {
+          db.singleVisits ??= [];
+          db.recurringSeries ??= [];
+
+          if (visitId.includes(":")) {
+            const [seriesId, occurrenceDate] = visitId.split(":");
+            const series = db.recurringSeries.find((x) => x.id === seriesId);
+            if (!series) throw new ApiError("not_found", "visit series " + seriesId);
+
+            series.overrides ??= {};
+            series.overrides[occurrenceDate] = {
+              originalDate: occurrenceDate,
+              cancelled: true,
+            };
+          } else {
+            const idx = db.singleVisits.findIndex((v) => v.id === visitId);
+            if (idx === -1) throw new ApiError("not_found", "visit " + visitId);
+            db.singleVisits.splice(idx, 1);
+          }
+        }, true),
+
+      deleteSeries: (seriesId: string) =>
+        run((db) => {
+          db.recurringSeries ??= [];
+          db.recurringSeries = db.recurringSeries.filter((s) => s.id !== seriesId);
         }, true),
     },
   };

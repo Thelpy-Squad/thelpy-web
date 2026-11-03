@@ -1,4 +1,7 @@
 import type {
+  CalendarVisit,
+  CreateVisitInput,
+  UpdateVisitInput,
   HomeworkTask,
   HomeworkTaskInput,
   LoginResult,
@@ -60,5 +63,12 @@ export interface ApiClient {
     update(patientId: string, taskId: string, input: HomeworkTaskInput): Promise<HomeworkTask>;
     /** done -> active, doneMeta null. */
     restore(patientId: string, taskId: string): Promise<HomeworkTask>;
+  };
+  visits: {
+    list(monthOrDate?: string): Promise<CalendarVisit[]>;
+    create(input: CreateVisitInput): Promise<CalendarVisit>;
+    update(visitId: string, input: UpdateVisitInput): Promise<CalendarVisit>;
+    delete(visitId: string): Promise<void>;
+    deleteSeries(seriesId: string): Promise<void>;
   };
 }

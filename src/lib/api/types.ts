@@ -140,3 +140,32 @@ export type SessionView =
       summary: WeekSummary;
       sharedNote: SharedNote | null;
     };
+
+
+export interface CalendarVisit {
+  id: string;
+  patientId: string;
+  patientAlias: string;
+  date: ISODate; // 'YYYY-MM-DD'
+  startTime: string; // 'HH:mm'
+  endTime: string; // 'HH:mm'
+  createdAt: ISODateTime;
+  seriesId?: string;
+}
+
+export interface CreateVisitInput {
+  patientId: string;
+  date: ISODate;
+  startTime: string;
+  endTime: string;
+  repeatEveryWeeks?: number; // 0 or undefined = jednorazowo; 1..4 = co N tygodni w nieskończoność
+}
+
+export interface UpdateVisitInput {
+  patientId: string;
+  startTime: string;
+  endTime: string;
+  date?: ISODate;
+}
+
+
