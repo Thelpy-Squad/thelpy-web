@@ -61,26 +61,9 @@ export function WebSidebar({ items = DEFAULT_ITEMS, active, therapist, center, o
         })}
       </nav>
       <div className="th-side-foot">
-        {/*<Icon name="account_circle" />
-        <div>
-          <p className="label">{therapist || "Terapeuta"}</p>
-          <p className="caption th-muted">{center || "Centrum psychoterapii"}</p>
-        </div>*/}
-        {onLogout ? (
-          /*<button
-            type="button"
-            className="th-iconbtn"
-            aria-label="Wyloguj się"
-            title="Wyloguj się"
-            style={{ marginLeft: "auto" }}
-            onClick={onLogout}
-          >
-            <Icon name="logout" size={20} />
-          </button>*/
           <Button variant="filled" type="submit" block onClick={onLogout} size={"small"}>
             Wyloguj się
           </Button>
-        ) : null}
       </div>
     </aside>
   );
