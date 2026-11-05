@@ -9,6 +9,7 @@ import type { CalendarVisit, PatientSummary } from "@/lib/api/types";
 import { timesOverlap } from "@/lib/calendar/conflicts";
 import { dayMonth } from "@/lib/format/polish";
 import { localDate } from "@/lib/time";
+import { formatTime, fromMinutes, parseTime, toMinutes, validateVisitTimes } from "@/lib/timeOfDay";
 
 export interface DayVisitsDialogProps {
   date: Date;
@@ -67,8 +68,8 @@ export function DayVisitsDialog({
     } else {
       setEditingVisitId(v.id);
       setSelectedPatientId(v.patientId);
-      setStartTime(v.startTime);
-      setEndTime(v.endTime);
+      setStartTime(formatTime(v.startTime));
+      setEndTime(formatTime(v.endTime));
       setVisitDate(v.date);
       setRepeatWeeks(0);
       setErrorMessage(null);
@@ -77,14 +78,10 @@ export function DayVisitsDialog({
 
   const handleStartTimeChange = (newStart: string) => {
     setStartTime(newStart);
-    const [h, m] = newStart.split(":").map(Number);
-    if (!isNaN(h) && !isNaN(m)) {
-      const totalMinutes = h * 60 + m + 50;
-      const endH = Math.floor(totalMinutes / 60) % 24;
-      const endM = totalMinutes % 60;
-      setEndTime(
-        `${String(endH).padStart(2, "0")}:${String(endM).padStart(2, "0")}`
-      );
+    const parsed = parseTime(newStart);
+    if (parsed) {
+      const end = fromMinutes(toMinutes(parsed) + 50);
+      setEndTime(formatTime(end));
     }
   };
 
@@ -148,12 +145,15 @@ export function DayVisitsDialog({
       setErrorMessage("Wybierz pacjenta z listy.");
       return;
     }
-    if (!startTime || !endTime) {
-      setErrorMessage("Wypełnij godzinę początku i końca.");
+    const parsedStart = parseTime(startTime);
+    const parsedEnd = parseTime(endTime);
+    if (!parsedStart || !parsedEnd) {
+      setErrorMessage("Wypełnij godzinę początku i końca w poprawnym formacie (GG:MM).");
       return;
     }
-    if (startTime >= endTime) {
-      setErrorMessage("Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia.");
+    const timeValidation = validateVisitTimes(parsedStart, parsedEnd);
+    if (!timeValidation.valid) {
+      setErrorMessage(timeValidation.error ?? "Nieprawidłowy zakres godzin.");
       return;
     }
 
@@ -162,11 +162,11 @@ export function DayVisitsDialog({
       const conflict = visits.find((v) => {
         if (editingVisitId && v.id === editingVisitId) return false;
         if (v.date !== targetDate) return false;
-        return timesOverlap(startTime, endTime, v.startTime, v.endTime);
+        return timesOverlap(parsedStart, parsedEnd, v.startTime, v.endTime);
       });
       if (conflict) {
         setErrorMessage(
-          `W tym terminie odbywa się już wizyta pacjenta ${conflict.patientAlias} (${conflict.startTime} – ${conflict.endTime}).`
+          `W tym terminie odbywa się już wizyta pacjenta ${conflict.patientAlias} (${formatTime(conflict.startTime)} – ${formatTime(conflict.endTime)}).`
         );
         return;
       }
@@ -177,16 +177,16 @@ export function DayVisitsDialog({
       if (editingVisitId) {
         await api.visits.update(editingVisitId, {
           patientId: selectedPatientId,
-          startTime,
-          endTime,
+          startTime: parsedStart,
+          endTime: parsedEnd,
           date: visitDate,
         });
       } else {
         await api.visits.create({
           patientId: selectedPatientId,
           date: dateStr,
-          startTime,
-          endTime,
+          startTime: parsedStart,
+          endTime: parsedEnd,
           repeatEveryWeeks: repeatWeeks > 0 ? repeatWeeks : undefined,
         });
       }
@@ -271,7 +271,7 @@ export function DayVisitsDialog({
             </h2>
             <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
               Wizyta pacjenta <strong>{confirmDeleteVisit.patientAlias}</strong> (
-              {confirmDeleteVisit.startTime} – {confirmDeleteVisit.endTime}) jest częścią zaplanowanej serii powtarzających się spotkań.
+              {formatTime(confirmDeleteVisit.startTime)} – {formatTime(confirmDeleteVisit.endTime)}) jest częścią zaplanowanej serii powtarzających się spotkań.
             </p>
             <p className="body-sm" style={{ margin: "4px 0 0", color: "var(--text-secondary)" }}>
               Wybierz, czy chcesz odwołać jedynie to pojedyncze spotkanie w dniu {formattedDate}, czy usunąć wszystkie wizyty z tej serii:
@@ -337,7 +337,6 @@ export function DayVisitsDialog({
             </p>
           </div>
 
-          {/* Lista wizyt w wybranym dniu */}
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <h3 className="title-sm" style={{ margin: 0 }}>
               Zaplanowane wizyty
@@ -412,7 +411,7 @@ export function DayVisitsDialog({
                             color: isSelected ? "var(--primary)" : undefined,
                           }}
                         >
-                          {v.startTime} – {v.endTime}
+                          {formatTime(v.startTime)} – {formatTime(v.endTime)}
                         </span>
                         {v.seriesId ? (
                           <span
@@ -476,7 +475,6 @@ export function DayVisitsDialog({
 
           <hr style={{ border: 0, borderTop: "1px solid var(--outline)", margin: "4px 0" }} />
 
-          {/* Formularz dodawania lub modyfikowania wizyty */}
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
             <div
               style={{
@@ -545,6 +543,9 @@ export function DayVisitsDialog({
                     value={startTime}
                     onChange={(e) => handleStartTimeChange(e.target.value)}
                     required
+                    min="06:00"
+                    max="22:00"
+                    step="300"
                     style={{ height: "48px" }}
                   />
                 </label>
@@ -559,12 +560,14 @@ export function DayVisitsDialog({
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
                     required
+                    min={startTime || "06:00"}
+                    max="23:00"
+                    step="300"
                     style={{ height: "48px" }}
                   />
                 </label>
               </div>
 
-              {/* Trzecie pole: w trybie edycji - Data wizyty; w trybie dodawania - Powtarzanie wizyty */}
               {editingVisitId ? (
                 <label className="th-field">
                   <span className="caption" style={{ color: "var(--text-secondary)" }}>

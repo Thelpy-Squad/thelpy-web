@@ -3,6 +3,7 @@ import { CUSTOM_SECTION_ICON, DEFAULT_NOTE_SECTIONS, MAX_NOTE_SECTIONS } from ".
 import { now } from "../../clock";
 import { checkRecurringSeriesConflict, checkSingleVisitConflict } from "../../calendar/conflicts";
 import { addDays, daysBetween, localDate, toISO } from "../../time";
+import { toMinutes, validateVisitTimes } from "../../timeOfDay";
 import type { ApiClient } from "../client";
 import { ApiError } from "../errors";
 import type {
@@ -306,22 +307,6 @@ export function createMockApi(): ApiClient {
           db.singleVisits ??= [];
           db.recurringSeries ??= [];
 
-          // Migrate legacy db.visits if any
-          if (db.visits && db.visits.length > 0) {
-            for (const v of db.visits) {
-              db.singleVisits.push({
-                id: v.id,
-                patientId: v.patientId,
-                patientAlias: v.patientAlias,
-                date: v.date,
-                startTime: v.startTime,
-                endTime: v.endTime,
-                createdAt: v.createdAt,
-              });
-            }
-            db.visits = [];
-          }
-
           const targetDate = monthOrDate
             ? monthOrDate.length === 7
               ? `${monthOrDate}-01`
@@ -335,7 +320,6 @@ export function createMockApi(): ApiClient {
 
           const result: CalendarVisit[] = [];
 
-          // 1. Wizyty jednorazowe mieszczące się w wyświetlanym oknie kalendarza
           for (const sv of db.singleVisits) {
             if (sv.date >= rangeStart && sv.date <= rangeEnd) {
               result.push({
@@ -350,7 +334,6 @@ export function createMockApi(): ApiClient {
             }
           }
 
-          // 2. Dynamiczne rozwijanie serii cyklicznych w nieskończoność dla danego zakresu
           for (const series of db.recurringSeries) {
             const stepDays = series.everyWeeks * 7;
             if (series.startDate > rangeEnd) continue;
@@ -393,10 +376,9 @@ export function createMockApi(): ApiClient {
             }
           }
 
-          // Sortujemy rosnąco po dacie i godzinie rozpoczęcia
           return result.sort((a, b) => {
             if (a.date !== b.date) return a.date.localeCompare(b.date);
-            return a.startTime.localeCompare(b.startTime);
+            return toMinutes(a.startTime) - toMinutes(b.startTime);
           });
         }),
 
@@ -405,11 +387,10 @@ export function createMockApi(): ApiClient {
           db.singleVisits ??= [];
           db.recurringSeries ??= [];
           const p = findPatient(db, input.patientId);
-          if (!TIME_RE.test(input.startTime)) throw new ApiError("validation", "startTime");
-          if (!TIME_RE.test(input.endTime)) throw new ApiError("validation", "endTime");
           if (!DATE_RE.test(input.date)) throw new ApiError("validation", "date");
-          if (input.startTime >= input.endTime) {
-            throw new ApiError("validation", "Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia.");
+          const timeValidation = validateVisitTimes(input.startTime, input.endTime);
+          if (!timeValidation.valid) {
+            throw new ApiError("validation", timeValidation.error ?? "Invalid visit times");
           }
 
           const repeatWeeks =
@@ -485,11 +466,10 @@ export function createMockApi(): ApiClient {
           db.singleVisits ??= [];
           db.recurringSeries ??= [];
           const p = findPatient(db, input.patientId);
-          if (!TIME_RE.test(input.startTime)) throw new ApiError("validation", "startTime");
-          if (!TIME_RE.test(input.endTime)) throw new ApiError("validation", "endTime");
           if (input.date && !DATE_RE.test(input.date)) throw new ApiError("validation", "date");
-          if (input.startTime >= input.endTime) {
-            throw new ApiError("validation", "Godzina zakończenia musi być późniejsza niż godzina rozpoczęcia.");
+          const timeValidation = validateVisitTimes(input.startTime, input.endTime);
+          if (!timeValidation.valid) {
+            throw new ApiError("validation", timeValidation.error ?? "Invalid visit times");
           }
 
           let targetDate: string;
@@ -519,10 +499,6 @@ export function createMockApi(): ApiClient {
 
             series.overrides ??= {};
 
-            // Jeśli data została zmieniona (np. przeniesienie z 16.10 na 18.10),
-            // odłączamy to wystąpienie od serii cyklicznej:
-            // 1. Oznaczamy pierwotne wystąpienie jako odwołane (cancelled) w serii
-            // 2. Tworzymy niezależną wizytę jednorazową w nowym wybranym terminie
             if (input.date && input.date !== occurrenceDate) {
               series.overrides[occurrenceDate] = {
                 originalDate: occurrenceDate,

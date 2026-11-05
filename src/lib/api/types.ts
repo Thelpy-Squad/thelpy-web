@@ -155,13 +155,17 @@ export interface TaskProgressRow {
   label: string;
 }
 
+import type { TimeOfDay } from "../timeOfDay";
+
+export type { TimeOfDay } from "../timeOfDay";
+
 export interface CalendarVisit {
   id: string;
   patientId: string;
   patientAlias: string;
   date: ISODate; // 'YYYY-MM-DD'
-  startTime: string; // 'HH:mm'
-  endTime: string; // 'HH:mm'
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
   createdAt: ISODateTime;
   seriesId?: string;
 }
@@ -169,14 +173,14 @@ export interface CalendarVisit {
 export interface CreateVisitInput {
   patientId: string;
   date: ISODate;
-  startTime: string;
-  endTime: string;
-  repeatEveryWeeks?: number; // 0 or undefined = jednorazowo; 1..4 = co N tygodni w nieskończoność
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
+  repeatEveryWeeks?: number;
 }
 
 export interface UpdateVisitInput {
   patientId: string;
-  startTime: string;
-  endTime: string;
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
   date?: ISODate;
 }

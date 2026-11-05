@@ -1,5 +1,4 @@
 import type {
-  CalendarVisit,
   HomeworkTask,
   ISODate,
   ISODateTime,
@@ -9,6 +8,7 @@ import type {
   PatientDraft,
   SharedNote,
   Therapist,
+  TimeOfDay,
 } from "../types";
 import { defaultSeed } from "./seed";
 
@@ -38,8 +38,8 @@ export interface VisitOverride {
   originalDate: ISODate;
   cancelled?: boolean;
   patientId?: string;
-  startTime?: string;
-  endTime?: string;
+  startTime?: TimeOfDay;
+  endTime?: TimeOfDay;
 }
 
 export interface RecurringSeries {
@@ -47,8 +47,8 @@ export interface RecurringSeries {
   patientId: string;
   patientAlias: string;
   startDate: ISODate;
-  startTime: string;
-  endTime: string;
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
   everyWeeks: 1 | 2 | 3 | 4;
   overrides: Record<ISODate, VisitOverride>;
   createdAt: ISODateTime;
@@ -59,8 +59,8 @@ export interface SingleVisit {
   patientId: string;
   patientAlias: string;
   date: ISODate;
-  startTime: string;
-  endTime: string;
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
   createdAt: ISODateTime;
 }
 
@@ -82,7 +82,6 @@ export interface MockDb {
   moments: MockMoment[];
   sharedNotes: MockSharedNote[];
   viewOpens: Record<string, ISODateTime>;
-  visits: CalendarVisit[];
   singleVisits: SingleVisit[];
   recurringSeries: RecurringSeries[];
 }
@@ -104,7 +103,6 @@ export function loadDb(): MockDb {
   const s = ls();
   if (!s) {
     memory ??= defaultSeed();
-    memory.visits ??= [];
     memory.singleVisits ??= [];
     memory.recurringSeries ??= [];
     return memory;
@@ -114,7 +112,6 @@ export function loadDb(): MockDb {
     try {
       const parsed = JSON.parse(raw) as MockDb;
       if (parsed && parsed.version === 1 && Array.isArray(parsed.patients)) {
-        parsed.visits ??= [];
         parsed.singleVisits ??= [];
         parsed.recurringSeries ??= [];
         return parsed;

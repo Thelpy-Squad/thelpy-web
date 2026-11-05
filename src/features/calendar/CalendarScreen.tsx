@@ -63,13 +63,10 @@ export function CalendarScreen() {
     return { patients, visits };
   }, [currentMonthKey]);
 
-  // Stan małego kalendarza (popovera) wyboru miesiąca i roku
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => currentDate.getFullYear());
   const pickerRef = useRef<HTMLDivElement>(null);
 
-
-  // Zamykanie popovera po kliknięciu na zewnątrz lub naciśnięciu Escape
   useEffect(() => {
     if (!isPickerOpen) return;
 
@@ -141,7 +138,6 @@ export function CalendarScreen() {
           Kalendarz wizyt
         </h1>
 
-        {/* Przyciski nawigacji w prawym górnym rogu */}
         <div
           style={{
             display: "flex",
@@ -177,34 +173,13 @@ export function CalendarScreen() {
 
           <button
             type="button"
+            className="t-picker-trigger"
             onClick={() => {
               setPickerYear(currentYear);
               setIsPickerOpen((v) => !v);
             }}
             aria-expanded={isPickerOpen}
             aria-label="Wybierz miesiąc i rok"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "8px",
-              height: "36px",
-              padding: "0 10px",
-              borderRadius: "var(--radius-sm)",
-              border: "1px solid",
-              borderColor: isPickerOpen ? "var(--primary)" : "var(--outline)",
-              background: isPickerOpen ? "var(--surface-muted)" : "var(--surface)",
-              boxShadow: isPickerOpen ? "0 0 0 1px var(--primary)" : undefined,
-              color: "var(--text-primary)",
-              cursor: "pointer",
-              fontSize: "13.5px",
-              fontWeight: 600,
-              whiteSpace: "nowrap",
-              userSelect: "none",
-              width: "auto",
-              minWidth: "155px",
-              transition: "border-color 150ms ease, background-color 150ms ease",
-            }}
           >
             <div style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
               <Icon name="calendar_month" size={16} style={{ color: "var(--primary)" }} />
@@ -229,7 +204,6 @@ export function CalendarScreen() {
             <Icon name="chevron_right" size={24} />
           </button>
 
-          {/* Mały kalendarz / Popover wyboru roku i miesięcy */}
           {isPickerOpen && (
             <div
               ref={pickerRef}
@@ -252,7 +226,6 @@ export function CalendarScreen() {
                 gap: "14px",
               }}
             >
-              {/* Nagłówek popovera: przełącznik roku */}
               <div
                 style={{
                   display: "flex",
@@ -295,7 +268,6 @@ export function CalendarScreen() {
                 </button>
               </div>
 
-              {/* Siatka 12 miesięcy */}
               <div
                 style={{
                   display: "grid",
@@ -371,7 +343,6 @@ export function CalendarScreen() {
         </div>
       </header>
 
-      {/* Główny kontener kalendarza zajmujący całą wysokość */}
       <section
         className="t-card"
         aria-label="Kalendarz miesięczny"
@@ -385,7 +356,6 @@ export function CalendarScreen() {
           overflow: "hidden",
         }}
       >
-        {/* Nagłówki dni tygodnia */}
         <div
           style={{
             display: "grid",
@@ -407,7 +377,6 @@ export function CalendarScreen() {
           ))}
         </div>
 
-        {/* Siatka dni miesiąca */}
         <div
           style={{
             flex: 1,
@@ -489,7 +458,6 @@ export function CalendarScreen() {
                   </span>
                 </div>
 
-                {/* Kafelki wizyt - jedynie z nazwą pacjenta */}
                 <div
                   style={{
                     display: "flex",
@@ -528,7 +496,6 @@ export function CalendarScreen() {
         </div>
       </section>
 
-      {/* Okienko modalne dnia ze szczegółami i dodawaniem wizyt */}
       {selectedDay ? (
         <DayVisitsDialog
           date={selectedDay}
