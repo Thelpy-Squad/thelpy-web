@@ -60,5 +60,12 @@ export function createHttpApi(baseUrl: string): ApiClient {
     stress: {
       getView: ni("stress.getView"),
     },
+    visits: {
+      list: ni("visits.list"),
+      create: ni("visits.create"),
+      update: ni("visits.update"),
+      delete: ni("visits.delete"),
+      deleteSeries: ni("visits.deleteSeries"),
+    },
   };
 }

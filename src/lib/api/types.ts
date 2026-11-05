@@ -154,3 +154,33 @@ export interface TaskProgressRow {
   percent: number;
   label: string;
 }
+
+import type { TimeOfDay } from "../timeOfDay";
+
+export type { TimeOfDay } from "../timeOfDay";
+
+export interface CalendarVisit {
+  id: string;
+  patientId: string;
+  patientAlias: string;
+  date: ISODate; // 'YYYY-MM-DD'
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
+  createdAt: ISODateTime;
+  seriesId?: string;
+}
+
+export interface CreateVisitInput {
+  patientId: string;
+  date: ISODate;
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
+  repeatEveryWeeks?: number;
+}
+
+export interface UpdateVisitInput {
+  patientId: string;
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
+  date?: ISODate;
+}

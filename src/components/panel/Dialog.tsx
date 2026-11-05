@@ -14,15 +14,18 @@ export function Dialog({
   labelledBy,
   describedBy,
   onClose,
+  closeOnScrimClick = false,
   children,
 }: {
   labelledBy: string;
   describedBy?: string;
   onClose: () => void;
+  closeOnScrimClick?: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
+  const mouseDownTarget = useRef<EventTarget | null>(null);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -68,7 +71,21 @@ export function Dialog({
 
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div className="t-dialog-scrim">
+    <div
+      className="t-dialog-scrim"
+      onMouseDown={(e) => {
+        mouseDownTarget.current = e.target;
+      }}
+      onClick={(e) => {
+        if (
+          closeOnScrimClick &&
+          e.target === e.currentTarget &&
+          mouseDownTarget.current === e.currentTarget
+        ) {
+          onCloseRef.current();
+        }
+      }}
+    >
       <section
         ref={ref}
         role="dialog"
@@ -76,6 +93,7 @@ export function Dialog({
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
         style={{
           width: "100%",
           maxWidth: "560px",

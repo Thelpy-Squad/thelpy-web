@@ -1,4 +1,7 @@
 import type {
+  CalendarVisit,
+  CreateVisitInput,
+  UpdateVisitInput,
   HomeworkTask,
   HomeworkTaskInput,
   LoginResult,
@@ -68,5 +71,12 @@ export interface ApiClient {
   stress: {
     /** Weekly stress view: always returns the active window and moments summary. */
     getView(patientId: string): Promise<StressView>;
+  };
+  visits: {
+    list(monthOrDate?: string): Promise<CalendarVisit[]>;
+    create(input: CreateVisitInput): Promise<CalendarVisit>;
+    update(visitId: string, input: UpdateVisitInput): Promise<CalendarVisit>;
+    delete(visitId: string): Promise<void>;
+    deleteSeries(seriesId: string): Promise<void>;
   };
 }

@@ -8,6 +8,7 @@ import type {
   PatientDraft,
   SharedNote,
   Therapist,
+  TimeOfDay,
 } from "../types";
 import { defaultSeed } from "./seed";
 
@@ -33,6 +34,36 @@ export interface MockSharedNote extends SharedNote {
   sessionId: string;
 }
 
+export interface VisitOverride {
+  originalDate: ISODate;
+  cancelled?: boolean;
+  patientId?: string;
+  startTime?: TimeOfDay;
+  endTime?: TimeOfDay;
+}
+
+export interface RecurringSeries {
+  id: string;
+  patientId: string;
+  patientAlias: string;
+  startDate: ISODate;
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
+  everyWeeks: 1 | 2 | 3 | 4;
+  overrides: Record<ISODate, VisitOverride>;
+  createdAt: ISODateTime;
+}
+
+export interface SingleVisit {
+  id: string;
+  patientId: string;
+  patientAlias: string;
+  date: ISODate;
+  startTime: TimeOfDay;
+  endTime: TimeOfDay;
+  createdAt: ISODateTime;
+}
+
 /** The whole mock database, persisted as one JSON value. */
 export interface MockDb {
   version: 1;
@@ -51,6 +82,8 @@ export interface MockDb {
   moments: MockMoment[];
   sharedNotes: MockSharedNote[];
   viewOpens: Record<string, ISODateTime>;
+  singleVisits: SingleVisit[];
+  recurringSeries: RecurringSeries[];
 }
 
 export const STORAGE_KEY = "thelpy.mock.v1";
@@ -70,13 +103,19 @@ export function loadDb(): MockDb {
   const s = ls();
   if (!s) {
     memory ??= defaultSeed();
+    memory.singleVisits ??= [];
+    memory.recurringSeries ??= [];
     return memory;
   }
   const raw = s.getItem(STORAGE_KEY);
   if (raw) {
     try {
       const parsed = JSON.parse(raw) as MockDb;
-      if (parsed && parsed.version === 1 && Array.isArray(parsed.patients)) return parsed;
+      if (parsed && parsed.version === 1 && Array.isArray(parsed.patients)) {
+        parsed.singleVisits ??= [];
+        parsed.recurringSeries ??= [];
+        return parsed;
+      }
     } catch {
       /* fall through to reseed */
     }
