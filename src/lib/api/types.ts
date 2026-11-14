@@ -24,6 +24,13 @@ export interface UpdateTherapistInput {
   center?: string;
 }
 
+export interface GoogleAuthInput {
+  googleId: string;
+  email: string;
+  name: string;
+  surname: string;
+}
+
 export type LoginResult = { ok: true; therapist: Therapist } | { ok: false; error: "invalid_credentials" };
 
 export interface ScheduleRule {

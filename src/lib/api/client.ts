@@ -19,6 +19,7 @@ import type {
   TaskProgressRow,
   Therapist,
   UpdateTherapistInput,
+  GoogleAuthInput,
 } from "./types";
 
 /** The only way screens talk to data. Mock now (localStorage), HTTP later. Plan section 4.2. */
@@ -26,6 +27,7 @@ export interface ApiClient {
   auth: {
     /** Sets the session cookie on success. */
     login(email: string, password: string): Promise<LoginResult>;
+    loginGoogle(input: GoogleAuthInput): Promise<LoginResult>;
     logout(): Promise<void>;
     me(): Promise<Therapist | null>;
     updateProfile(input: UpdateTherapistInput): Promise<Therapist>;

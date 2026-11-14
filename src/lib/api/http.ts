@@ -150,6 +150,34 @@ export function createHttpApi(baseUrl: string): ApiClient {
         }
       },
 
+      loginGoogle: async (input) => {
+        try {
+          const result = await request<BackendLoginResultDto>("/auth/google", {
+            method: "POST",
+            body: {
+              googleId: input.googleId,
+              email: input.email.trim(),
+              name: input.name.trim(),
+              surname: input.surname.trim(),
+            },
+            skipAuthHeader: true,
+          });
+          if (!result.ok || !result.therapist) {
+            return { ok: false, error: "invalid_credentials" };
+          }
+          if (result.token) {
+            writeSessionCookie(result.token);
+          }
+          const fallback = getFallbackTherapistProfile();
+          return { ok: true, therapist: mapTherapistProfile(result.therapist, fallback) };
+        } catch (err) {
+          if (err instanceof HttpError && (err.status === 401 || err.backendCode === "INVALID_CREDENTIALS")) {
+            return { ok: false, error: "invalid_credentials" };
+          }
+          throw err;
+        }
+      },
+
       logout: async () => {
         try {
           await request<void>("/auth/logout", { method: "POST" });

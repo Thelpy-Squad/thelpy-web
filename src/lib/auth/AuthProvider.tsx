@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api";
-import type { LoginResult, Therapist, UpdateTherapistInput } from "../api/types";
+import type { GoogleAuthInput, LoginResult, Therapist, UpdateTherapistInput } from "../api/types";
 
 export interface SessionContextValue {
   therapist: Therapist | null;
@@ -10,6 +10,7 @@ export interface SessionContextValue {
   /** True after logout() was called in this tab (the guard then skips the ?next= return path). */
   loggedOut: boolean;
   login(email: string, password: string): Promise<LoginResult>;
+  loginGoogle(input: GoogleAuthInput): Promise<LoginResult>;
   logout(): Promise<void>;
   updateProfile(input: UpdateTherapistInput): Promise<Therapist>;
 }
@@ -57,6 +58,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return r;
   }, []);
 
+  const loginGoogle = useCallback(async (input: GoogleAuthInput) => {
+    const r = await api.auth.loginGoogle(input);
+    if (r.ok) {
+      setLoggedOut(false);
+      setTherapist(r.therapist);
+      setStatus("authenticated");
+    }
+    return r;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.auth.logout();
@@ -74,8 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ therapist, status, loggedOut, login, logout, updateProfile }),
-    [therapist, status, loggedOut, login, logout, updateProfile],
+    () => ({ therapist, status, loggedOut, login, loginGoogle, logout, updateProfile }),
+    [therapist, status, loggedOut, login, loginGoogle, logout, updateProfile],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

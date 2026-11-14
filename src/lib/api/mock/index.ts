@@ -139,6 +139,23 @@ export function createMockApi(): ApiClient {
           writeSessionCookie(token);
           return { ok: true as const, therapist: db.therapist };
         }, true),
+      loginGoogle: (input) =>
+        run((db) => {
+          const token = "mock.google." + randomString("abcdefghijklmnopqrstuvwxyz0123456789", 24);
+          db.authTokens.push(token);
+          db.failedLogins = 0;
+          writeSessionCookie(token);
+
+          const existing = db.therapist;
+          db.therapist = {
+            ...existing,
+            email: input.email.trim(),
+            firstName: input.name.trim() || existing.firstName,
+            lastName: input.surname.trim() || existing.lastName,
+            name: `${input.name.trim()} ${input.surname.trim()}`.trim() || existing.name,
+          };
+          return { ok: true as const, therapist: db.therapist };
+        }, true),
       logout: () =>
         run((db) => {
           const token = readSessionCookie();
