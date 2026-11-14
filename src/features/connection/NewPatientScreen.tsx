@@ -2,14 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ds";
+import { Button, Icon } from "@/components/ds";
 import { Crumb, ScreenError, ScreenLoading, useSnackbar } from "@/components/panel";
 import { api } from "@/lib/api";
+import { ApiError } from "@/lib/api/errors";
 import type { PatientDraft } from "@/lib/api/types";
 import { DEFAULT_SESSION_MINUTES } from "@/lib/catalog/schedule";
 import { useApi } from "@/lib/hooks/useApi";
 import { ConnectionCodeCard } from "./ConnectionCodeCard";
 import { PatientDataCard, type PatientDataValue } from "./PatientDataCard";
+
+const VALIDATION_MESSAGES: Record<string, string> = {
+  alias: "Podaj pseudonim pacjenta.",
+  therapyStartDate: "Podaj poprawną datę rozpoczęcia terapii.",
+  weekday: "Wybierz poprawny dzień tygodnia.",
+  time: "Podaj poprawną godzinę sesji.",
+  frequency: "Wybierz poprawną częstotliwość sesji.",
+  lengthMinutes: "Podaj poprawny czas trwania sesji.",
+};
 
 /** T03 „Nowy pacjent": creates the pseudonym draft, sets the session slot and shows the pairing code. */
 export function NewPatientScreen() {
@@ -33,17 +43,19 @@ function NewPatientForm({
   const router = useRouter();
   const { show } = useSnackbar();
   const [form, setForm] = useState<PatientDataValue>({
-    alias: draft.alias,
+    alias: "",
     therapyStartDate: draft.defaults.therapyStartDate,
     weekday: draft.defaults.schedule.weekday,
     time: draft.defaults.schedule.time,
     frequency: draft.defaults.schedule.frequency,
   });
   const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const canSave = form.therapyStartDate !== "" && form.time !== "" && form.alias.trim() !== "";
 
   async function save() {
     setSaving(true);
+    setErrorMessage(null);
     try {
       await api.patients.create({
         draftId: draft.id,
@@ -57,8 +69,18 @@ function NewPatientForm({
         },
       });
       router.push("/patients");
-    } catch {
+    } catch (err) {
       setSaving(false);
+      if (err instanceof ApiError && err.code === "conflict" && err.message) {
+        setErrorMessage(err.message);
+        return;
+      }
+      if (err instanceof ApiError && err.code === "validation") {
+        setErrorMessage(
+          VALIDATION_MESSAGES[err.message] ?? (err.message || "Sprawdź poprawność wprowadzonych danych."),
+        );
+        return;
+      }
       show("Nie udało się zapisać. Spróbuj ponownie.");
     }
   }
@@ -86,13 +108,41 @@ function NewPatientForm({
       </header>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
-        <PatientDataCard value={form} onChange={setForm} readOnly={false} />
+        <PatientDataCard
+          value={form}
+          onChange={(next) => {
+            setErrorMessage(null);
+            setForm(next);
+          }}
+          readOnly={false}
+        />
         <ConnectionCodeCard
           code={draft.code}
           onRegenerate={onRefreshCode}
           regenerating={refreshing}
         />
       </div>
+
+      {errorMessage ? (
+        <p
+          role="alert"
+          className="body-sm"
+          style={{
+            margin: 0,
+            display: "flex",
+            gap: "8px",
+            alignItems: "flex-start",
+            padding: "12px 16px",
+            borderRadius: "8px",
+            background: "var(--surface)",
+            color: "var(--error)",
+            boxShadow: "inset 0 0 0 1px var(--error)",
+          }}
+        >
+          <Icon name="info" size={20} style={{ flexShrink: 0, marginTop: "1px" }} />
+          <span>{errorMessage}</span>
+        </p>
+      ) : null}
 
       <div style={{ display: "flex", gap: "12px", justifyContent: "flex-end", flexWrap: "wrap", paddingTop: "4px" }}>
         <Button variant="filled" icon="check" loading={saving} disabled={!canSave} onClick={save}>

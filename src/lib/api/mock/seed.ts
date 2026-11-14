@@ -121,7 +121,7 @@ export function defaultSeed(): MockDb {
 
   db.draft = {
     id: "d-35",
-    alias: "P-35",
+    alias: "",
     code: {
       code: "K7M4QX",
       createdAt: "2025-10-16T16:12:00+02:00",

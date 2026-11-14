@@ -2,8 +2,8 @@ import { clearSessionCookie, readSessionCookie, writeSessionCookie } from "../..
 import { CUSTOM_SECTION_ICON, DEFAULT_NOTE_SECTIONS, MAX_NOTE_SECTIONS } from "../../catalog/noteSections";
 import { now } from "../../clock";
 import { checkRecurringSeriesConflict, checkSingleVisitConflict } from "../../calendar/conflicts";
-import { addDays, daysBetween, localDate, toISO } from "../../time";
-import { toMinutes, validateVisitTimes } from "../../timeOfDay";
+import { addDays, daysBetween, localDate, toISO, weekdayOf } from "../../time";
+import { fromMinutes, parseTime, toMinutes, validateVisitTimes } from "../../timeOfDay";
 import type { ApiClient } from "../client";
 import { ApiError } from "../errors";
 import type {
@@ -58,7 +58,7 @@ export function newDraft(db: MockDb, at: Date): PatientDraft {
   db.nextAliasNumber = n + 1;
   return {
     id: "d-" + String(n).padStart(2, "0"),
-    alias: "P-" + String(n).padStart(2, "0"),
+    alias: "",
     code: newPairingCode(at),
     defaults: {
       therapyStartDate: firstMondayAfter(at),
@@ -169,25 +169,65 @@ export function createMockApi(): ApiClient {
       create: (input) =>
         run((db, at) => {
           const draft = db.draft;
-          if (!draft || draft.id !== input.draftId) throw new ApiError("conflict", "draft is gone");
+          if (!draft || draft.id !== input.draftId) {
+            throw new ApiError("conflict", "Sesja tworzenia pacjenta wygasła. Odśwież stronę.");
+          }
           if (!DATE_RE.test(input.therapyStartDate)) throw new ApiError("validation", "therapyStartDate");
           validateSchedule(input.schedule);
-          const alias = input.alias.trim() || draft.alias;
+          const startTime = parseTime(input.schedule.time);
+          if (!startTime) throw new ApiError("validation", "time");
+          const endMin = toMinutes(startTime) + input.schedule.lengthMinutes;
+          const endTime = endMin >= 1440 ? { hour: 23, minute: 59 } : fromMinutes(endMin);
+          const alias = input.alias.trim() || draft.alias.trim();
+          if (!alias) throw new ApiError("validation", "alias");
           const id = alias.toLowerCase().replace(/\s+/g, "-");
-          if (db.patients.some((p) => p.id === id)) throw new ApiError("conflict", "alias taken");
+          if (db.patients.some((p) => p.id === id)) {
+            throw new ApiError("conflict", `Pacjent o pseudonimie „${alias}” już istnieje.`);
+          }
+
+          let firstSessionDate = input.therapyStartDate;
+          while (weekdayOf(firstSessionDate) !== input.schedule.weekday) {
+            firstSessionDate = addDays(firstSessionDate, 1);
+          }
+          const everyWeeks: 1 | 2 = input.schedule.frequency === "biweekly" ? 2 : 1;
+
+          db.singleVisits ??= [];
+          db.recurringSeries ??= [];
+          const conflict = checkRecurringSeriesConflict(db, {
+            startDate: firstSessionDate,
+            everyWeeks,
+            startTime,
+            endTime,
+          });
+          if (conflict) {
+            throw new ApiError("conflict", conflict.message);
+          }
+
+          const createdAt = toISO(at);
           const patient = {
             id,
             alias,
             status: "pending" as const,
-            createdAt: toISO(at),
+            createdAt,
             therapyStartDate: input.therapyStartDate,
             schedule: { ...input.schedule },
             appLinkedAt: null,
             endedAt: null,
           };
           db.patients.push(patient);
+          db.recurringSeries.push({
+            id: `s-${id}`,
+            patientId: id,
+            patientAlias: alias,
+            startDate: firstSessionDate,
+            startTime,
+            endTime,
+            everyWeeks,
+            overrides: {},
+            createdAt,
+          });
           db.pairing[id] = { ...draft.code };
-          db.configs[id] = defaultConfig(id, toISO(at));
+          db.configs[id] = defaultConfig(id, createdAt);
           db.draft = null;
           return patient;
         }, true),
