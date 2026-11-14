@@ -22,6 +22,7 @@ const TOGGLEABLE: readonly ToggleableWidgetId[] = ["stress", "mood", "homework",
 
 const WIDGET_NAV: Partial<Record<WidgetId, { path: string; label: string }>> = {
   stress: { path: "stress-moments", label: "Przejdź do momentów stresowych" },
+  mood: { path: "mood", label: "Przejdź do samopoczucia" },
   homework: { path: "homework", label: "Przejdź do zadań domowych" },
   notes: { path: "notes", label: "Przejdź do notatek" },
 };

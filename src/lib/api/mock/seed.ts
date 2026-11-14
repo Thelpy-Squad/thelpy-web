@@ -1,6 +1,6 @@
 import { DEFAULT_NOTE_SECTIONS } from "../../catalog/noteSections";
 import { parseInstant, toISO } from "../../time";
-import type { HomeworkTask, PatientConfig, Therapist } from "../types";
+import type { HomeworkTask, PatientConfig, PatientEmotion, Therapist } from "../types";
 import type { MockCompletion, MockDb, MockMoment } from "./store";
 
 /** Warsaw local 'YYYY-MM-DDTHH:mm' -> ISO with offset. */
@@ -17,6 +17,17 @@ const THERAPIST: Therapist = {
   email: "m.wisniewska@centrum-spokoj.pl",
 };
 const CREDENTIALS = { email: "m.wisniewska@centrum-spokoj.pl", password: "hasło-przykładowe" };
+
+export function defaultEmotions(patientId: string): PatientEmotion[] {
+  return [
+    { id: `${patientId}-calm`, key: "calm", name: "Spokój", valence: "positive", sortOrder: 0 },
+    { id: `${patientId}-joy`, key: "joy", name: "Radość", valence: "positive", sortOrder: 1 },
+    { id: `${patientId}-anxiety`, key: "anxiety", name: "Lęk / Niepokój", valence: "negative", sortOrder: 2 },
+    { id: `${patientId}-sadness`, key: "sadness", name: "Smutek", valence: "negative", sortOrder: 3 },
+    { id: `${patientId}-anger`, key: "anger", name: "Złość", valence: "negative", sortOrder: 4 },
+    { id: `${patientId}-fatigue`, key: "fatigue", name: "Zmęczenie", valence: "negative", sortOrder: 5 },
+  ];
+}
 
 export function defaultConfig(patientId: string, updatedAt: string): PatientConfig {
   return {
@@ -56,6 +67,7 @@ export function emptySeed(): MockDb {
     viewOpens: {},
     singleVisits: [],
     recurringSeries: [],
+    emotions: {},
   };
 }
 
@@ -330,6 +342,13 @@ export function defaultSeed(): MockDb {
       createdAt: w("2025-09-04T12:00"),
     },
   ];
+
+  db.emotions = {
+    "p-27": defaultEmotions("p-27"),
+    "p-31": defaultEmotions("p-31"),
+    "p-12": defaultEmotions("p-12"),
+    "p-15": defaultEmotions("p-15"),
+  };
 
   return db;
 }

@@ -21,6 +21,7 @@ const SEGMENT_WIDGET_MAP: Record<string, keyof PatientConfig["widgets"]> = {
   homework: "homework",
   notes: "notes",
   "stress-moments": "stress",
+  mood: "mood",
 };
 export function redirectFor(
     id: string,

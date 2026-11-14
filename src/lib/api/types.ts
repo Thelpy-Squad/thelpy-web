@@ -83,6 +83,16 @@ export interface PatientConfigInput {
   noteSections: NoteSectionConfig[];
 }
 
+export type EmotionValence = "positive" | "negative";
+
+export interface PatientEmotion {
+  id: string;
+  key: string;
+  name: string;
+  valence: EmotionValence;
+  sortOrder?: number;
+}
+
 export interface HomeworkTask {
   id: string;
   patientId: string;

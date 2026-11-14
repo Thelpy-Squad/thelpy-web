@@ -4,6 +4,7 @@ import { formatTime, fromMinutes, parseTime, toMinutes } from "../../timeOfDay";
 import { ApiError } from "../errors";
 import type {
   CalendarVisit,
+  EmotionValence,
   HomeworkTask,
   HomeworkTaskInput,
   ISODate,
@@ -14,6 +15,7 @@ import type {
   Patient,
   PatientConfig,
   PatientConfigInput,
+  PatientEmotion,
   PatientStatus,
   PatientSummary,
   ScheduleRule,
@@ -98,6 +100,14 @@ export interface BackendNoteSectionDto {
   icon: string | null;
   sortOrder: number | null;
   custom: boolean | null;
+}
+
+export interface BackendPatientEmotionDto {
+  id?: string;
+  key: string;
+  name: string;
+  valence: "POSITIVE" | "NEGATIVE";
+  sortOrder?: number | null;
 }
 
 export type BackendTaskKind = "ONCE" | "RECURRING";
@@ -528,6 +538,52 @@ export function toNoteSectionDtos(input: PatientConfigInput): BackendNoteSection
     sortOrder: index,
     custom: s.kind === "custom",
   }));
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function slugifyEmotion(text: string): string {
+  const polishMap: Record<string, string> = {
+    ą: "a",
+    ć: "c",
+    ę: "e",
+    ł: "l",
+    ń: "n",
+    ó: "o",
+    ś: "s",
+    ź: "z",
+    ż: "z",
+  };
+  return text
+    .toLowerCase()
+    .split("")
+    .map((ch) => polishMap[ch] ?? ch)
+    .join("")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function mapEmotionDto(dto: BackendPatientEmotionDto): PatientEmotion {
+  return {
+    id: dto.id ?? dto.key,
+    key: dto.key,
+    name: dto.name,
+    valence: dto.valence.toLowerCase() as EmotionValence,
+    sortOrder: dto.sortOrder ?? undefined,
+  };
+}
+
+export function toEmotionDto(e: PatientEmotion, index: number): BackendPatientEmotionDto {
+  const name = e.name.trim();
+  const rawKey = e.key?.trim();
+  const key = rawKey || slugifyEmotion(name) || `emotion-${index}`;
+  return {
+    ...(e.id && UUID_RE.test(e.id) ? { id: e.id } : {}),
+    key,
+    name,
+    valence: e.valence.toUpperCase() as "POSITIVE" | "NEGATIVE",
+    sortOrder: index,
+  };
 }
 
 // ---------------------------------------------------------------------------

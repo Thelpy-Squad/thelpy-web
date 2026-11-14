@@ -11,6 +11,7 @@ import type {
   PatientConfig,
   PatientConfigInput,
   PatientDraft,
+  PatientEmotion,
   PatientSummary,
   Session,
   SessionView,
@@ -49,6 +50,8 @@ export interface ApiClient {
     get(patientId: string): Promise<PatientConfig>;
     /** Validation: at most 6 sections, the 3 defaults kept. */
     save(patientId: string, input: PatientConfigInput): Promise<PatientConfig>;
+    getEmotions(patientId: string): Promise<PatientEmotion[]>;
+    saveEmotions(patientId: string, emotions: PatientEmotion[]): Promise<PatientEmotion[]>;
   };
   sessions: {
     /** Non-cancelled, local date >= today, ascending. */

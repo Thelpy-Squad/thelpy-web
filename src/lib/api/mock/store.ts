@@ -6,6 +6,7 @@ import type {
   Patient,
   PatientConfig,
   PatientDraft,
+  PatientEmotion,
   SharedNote,
   Therapist,
   TimeOfDay,
@@ -84,6 +85,7 @@ export interface MockDb {
   viewOpens: Record<string, ISODateTime>;
   singleVisits: SingleVisit[];
   recurringSeries: RecurringSeries[];
+  emotions?: Record<string, PatientEmotion[]>;
 }
 
 export const STORAGE_KEY = "thelpy.mock.v1";
@@ -105,6 +107,7 @@ export function loadDb(): MockDb {
     memory ??= defaultSeed();
     memory.singleVisits ??= [];
     memory.recurringSeries ??= [];
+    memory.emotions ??= {};
     return memory;
   }
   const raw = s.getItem(STORAGE_KEY);
@@ -114,6 +117,7 @@ export function loadDb(): MockDb {
       if (parsed && parsed.version === 1 && Array.isArray(parsed.patients)) {
         parsed.singleVisits ??= [];
         parsed.recurringSeries ??= [];
+        parsed.emotions ??= {};
         return parsed;
       }
     } catch {

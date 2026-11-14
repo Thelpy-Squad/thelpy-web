@@ -29,7 +29,7 @@ import {
   summarize,
   upcomingSessions,
 } from "./derive";
-import { defaultConfig } from "./seed";
+import { defaultConfig, defaultEmotions } from "./seed";
 import { loadDb, saveDb, type MockDb, type RecurringSeries, type SingleVisit } from "./store";
 
 export const MOCK_LATENCY_MS = 150;
@@ -228,6 +228,8 @@ export function createMockApi(): ApiClient {
           });
           db.pairing[id] = { ...draft.code };
           db.configs[id] = defaultConfig(id, createdAt);
+          db.emotions ??= {};
+          db.emotions[id] = defaultEmotions(id);
           db.draft = null;
           return patient;
         }, true),
@@ -280,6 +282,20 @@ export function createMockApi(): ApiClient {
             updatedAt: toISO(at),
           };
           return db.configs[patientId];
+        }, true),
+      getEmotions: (patientId) =>
+        run((db) => {
+          findPatient(db, patientId);
+          db.emotions ??= {};
+          db.emotions[patientId] ??= defaultEmotions(patientId);
+          return db.emotions[patientId];
+        }),
+      saveEmotions: (patientId, emotions) =>
+        run((db) => {
+          findPatient(db, patientId);
+          db.emotions ??= {};
+          db.emotions[patientId] = structuredClone(emotions);
+          return db.emotions[patientId];
         }, true),
     },
 

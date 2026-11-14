@@ -7,6 +7,7 @@ import { ApiError } from "./errors";
 import {
   buildWeekSummary,
   deriveScheduleRule,
+  mapEmotionDto,
   mapPairingDtoToCode,
   mapPatientConfig,
   mapPatientFromDto,
@@ -19,6 +20,7 @@ import {
   orderPatientSummaries,
   summarizeBackendPatient,
   toCreateTaskDto,
+  toEmotionDto,
   toNoteSectionDtos,
   toUpdateGeneralConfigDto,
   toUpdateTaskDto,
@@ -29,6 +31,7 @@ import {
   type BackendLoginResultDto,
   type BackendNoteSectionDto,
   type BackendPatientDraftDto,
+  type BackendPatientEmotionDto,
   type BackendPatientResponseDto,
   type BackendPatientSummaryDto,
   type BackendStressAnalyticsDto,
@@ -330,6 +333,21 @@ export function createHttpApi(baseUrl: string): ApiClient {
 
         const generalAfter = await request<BackendGeneralConfigDto>(`/patients/${encodedId}/config`);
         return mapPatientConfig(generalAfter, savedNotes);
+      },
+
+      getEmotions: async (patientId) => {
+        const encodedId = encodeURIComponent(patientId);
+        const dtos = await request<BackendPatientEmotionDto[]>(`/patients/${encodedId}/config/emotions`);
+        return (dtos ?? []).map(mapEmotionDto);
+      },
+
+      saveEmotions: async (patientId, emotions) => {
+        const encodedId = encodeURIComponent(patientId);
+        const dtos = await request<BackendPatientEmotionDto[]>(`/patients/${encodedId}/config/emotions`, {
+          method: "PUT",
+          body: emotions.map(toEmotionDto),
+        });
+        return (dtos ?? []).map(mapEmotionDto);
       },
     },
 
