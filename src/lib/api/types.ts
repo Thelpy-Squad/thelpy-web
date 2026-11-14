@@ -12,7 +12,18 @@ export interface Therapist {
   name: string;
   center: string;
   email: string;
+  firstName?: string;
+  lastName?: string;
+  title?: string;
 }
+
+export interface UpdateTherapistInput {
+  firstName: string;
+  lastName: string;
+  title?: string;
+  center?: string;
+}
+
 export type LoginResult = { ok: true; therapist: Therapist } | { ok: false; error: "invalid_credentials" };
 
 export interface ScheduleRule {

@@ -18,6 +18,7 @@ import type {
   StressView,
   TaskProgressRow,
   Therapist,
+  UpdateTherapistInput,
 } from "./types";
 
 /** The only way screens talk to data. Mock now (localStorage), HTTP later. Plan section 4.2. */
@@ -27,6 +28,7 @@ export interface ApiClient {
     login(email: string, password: string): Promise<LoginResult>;
     logout(): Promise<void>;
     me(): Promise<Therapist | null>;
+    updateProfile(input: UpdateTherapistInput): Promise<Therapist>;
     /** Mock: the T01 sample pair; http: null. Synchronous. */
     demoCredentials(): { email: string; password: string } | null;
   };

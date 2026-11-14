@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { api } from "../api";
-import type { LoginResult, Therapist } from "../api/types";
+import type { LoginResult, Therapist, UpdateTherapistInput } from "../api/types";
 
 export interface SessionContextValue {
   therapist: Therapist | null;
@@ -11,6 +11,7 @@ export interface SessionContextValue {
   loggedOut: boolean;
   login(email: string, password: string): Promise<LoginResult>;
   logout(): Promise<void>;
+  updateProfile(input: UpdateTherapistInput): Promise<Therapist>;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -66,9 +67,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const updateProfile = useCallback(async (input: UpdateTherapistInput) => {
+    const updated = await api.auth.updateProfile(input);
+    setTherapist(updated);
+    return updated;
+  }, []);
+
   const value = useMemo(
-    () => ({ therapist, status, loggedOut, login, logout }),
-    [therapist, status, loggedOut, login, logout],
+    () => ({ therapist, status, loggedOut, login, logout, updateProfile }),
+    [therapist, status, loggedOut, login, logout, updateProfile],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

@@ -272,17 +272,33 @@ function normalizeTimeHHmm(raw: string | null | undefined, fallback = "21:00"): 
 // Auth & Pairing
 // ---------------------------------------------------------------------------
 
-export function mapTherapistProfile(dto: BackendTherapistProfileDto): Therapist {
-  const fullName =
-    dto.displayName?.trim() ||
-    [dto.title, dto.name, dto.surname].filter((x) => Boolean(x && x.trim())).join(" ").trim() ||
-    dto.email;
+export function mapTherapistProfile(
+  dto: BackendTherapistProfileDto,
+  fallbackOverride?: Partial<Therapist> | null,
+): Therapist {
+  const firstName = fallbackOverride?.firstName ?? dto.name ?? "";
+  const lastName = fallbackOverride?.lastName ?? dto.surname ?? "";
+  const title = fallbackOverride?.title ?? dto.title ?? "";
+  const center = fallbackOverride?.center ?? "";
+
+  const displayTitle = title && title.trim().toLowerCase() !== "brak" ? title : "";
+  const displayFirst = firstName && firstName.trim().toLowerCase() !== "brak" ? firstName : "";
+  const displayLast = lastName && lastName.trim().toLowerCase() !== "brak" ? lastName : "";
+
+  const nameParts = [displayTitle, displayFirst, displayLast]
+    .filter((x) => Boolean(x && x.trim()))
+    .join(" ")
+    .trim();
+  const fullName = nameParts || dto.displayName?.trim() || dto.email;
 
   return {
     id: dto.id,
     name: fullName,
-    center: "",
+    center,
     email: dto.email,
+    firstName,
+    lastName,
+    title,
   };
 }
 

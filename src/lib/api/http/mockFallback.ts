@@ -1,11 +1,12 @@
 import { addDays, localDate, toISO, weekdayOf } from "../../time";
-import type { ISODateTime, PairingCode, PatientDraft, ScheduleRule, SharedNote } from "../types";
+import type { ISODateTime, PairingCode, PatientDraft, ScheduleRule, SharedNote, Therapist } from "../types";
 
 const STORAGE_PREFIX = "thelpy.http.fallback.v1.";
 const DRAFT_KEY = `${STORAGE_PREFIX}draft`;
 const SCHEDULES_KEY = `${STORAGE_PREFIX}schedules`;
 const VIEW_OPENS_KEY = `${STORAGE_PREFIX}viewOpens`;
 const SHARED_NOTES_KEY = `${STORAGE_PREFIX}sharedNotes`;
+const THERAPIST_PROFILE_KEY = `${STORAGE_PREFIX}therapistProfile`;
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const DAY_MS = 86_400_000;
@@ -155,4 +156,13 @@ export function getFallbackSharedNote(patientId: string, sessionId: string, at: 
     visibleUntil: match.visibleUntil,
     sections: structuredClone(match.sections),
   };
+}
+
+export function getFallbackTherapistProfile(): Partial<Therapist> | null {
+  return readJson<Partial<Therapist> | null>(THERAPIST_PROFILE_KEY, null);
+}
+
+export function saveFallbackTherapistProfile(profile: Partial<Therapist>): void {
+  const current = getFallbackTherapistProfile() || {};
+  writeJson(THERAPIST_PROFILE_KEY, { ...current, ...profile });
 }

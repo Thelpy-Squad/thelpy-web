@@ -12,7 +12,10 @@ function w(local: string): string {
 
 const THERAPIST: Therapist = {
   id: "t-1",
-  name: "Marta Wiśniewska",
+  name: "mgr Marta Wiśniewska",
+  firstName: "Marta",
+  lastName: "Wiśniewska",
+  title: "mgr",
   center: "Centrum psychoterapii",
   email: "m.wisniewska@centrum-spokoj.pl",
 };

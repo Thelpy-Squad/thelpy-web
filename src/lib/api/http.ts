@@ -43,9 +43,11 @@ import {
   clearFallbackDraft,
   getFallbackSchedule,
   getFallbackSharedNote,
+  getFallbackTherapistProfile,
   getOrCreateFallbackDraft,
   recordFallbackViewOpened,
   saveFallbackSchedule,
+  saveFallbackTherapistProfile,
 } from "./http/mockFallback";
 import { HttpError, createHttpRequester } from "./http/request";
 import {
@@ -57,7 +59,7 @@ import {
   latestSessionDateFromSessions,
   weekWindowFromSessions,
 } from "./http/visitsHelpers";
-import type { PatientSummary, Session } from "./types";
+import type { PatientSummary, Session, Therapist } from "./types";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -138,7 +140,8 @@ export function createHttpApi(baseUrl: string): ApiClient {
           if (result.token) {
             writeSessionCookie(result.token);
           }
-          return { ok: true, therapist: mapTherapistProfile(result.therapist) };
+          const fallback = getFallbackTherapistProfile();
+          return { ok: true, therapist: mapTherapistProfile(result.therapist, fallback) };
         } catch (err) {
           if (err instanceof HttpError && (err.status === 401 || err.backendCode === "INVALID_CREDENTIALS")) {
             return { ok: false, error: "invalid_credentials" };
@@ -160,12 +163,44 @@ export function createHttpApi(baseUrl: string): ApiClient {
       me: async () => {
         try {
           const profile = await request<BackendTherapistProfileDto>("/auth/me");
-          return mapTherapistProfile(profile);
+          const fallback = getFallbackTherapistProfile();
+          return mapTherapistProfile(profile, fallback);
         } catch (err) {
           if (err instanceof HttpError && err.status === 401) {
             return null;
           }
           throw err;
+        }
+      },
+
+      updateProfile: async (input) => {
+        const fallbackPatch: Partial<Therapist> = {
+          firstName: input.firstName.trim(),
+          lastName: input.lastName.trim(),
+          title: input.title?.trim() || "",
+          center: input.center !== undefined ? input.center.trim() : "",
+        };
+        saveFallbackTherapistProfile(fallbackPatch);
+
+        try {
+          const profile = await request<BackendTherapistProfileDto>("/auth/me");
+          return mapTherapistProfile(profile, fallbackPatch);
+        } catch {
+          const fallback = getFallbackTherapistProfile();
+          const displayTitle = fallbackPatch.title && fallbackPatch.title.toLowerCase() !== "brak" ? fallbackPatch.title : "";
+          const displayFirst = fallbackPatch.firstName && fallbackPatch.firstName.toLowerCase() !== "brak" ? fallbackPatch.firstName : "";
+          const displayLast = fallbackPatch.lastName && fallbackPatch.lastName.toLowerCase() !== "brak" ? fallbackPatch.lastName : "";
+          const nameParts = [displayTitle, displayFirst, displayLast]
+            .filter(Boolean)
+            .join(" ")
+            .trim();
+          return {
+            id: "me",
+            name: nameParts || "Terapeuta",
+            center: fallbackPatch.center ?? "",
+            email: fallback?.email ?? "",
+            ...fallbackPatch,
+          };
         }
       },
 

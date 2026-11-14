@@ -150,6 +150,26 @@ export function createMockApi(): ApiClient {
           const token = readSessionCookie();
           return token && db.authTokens.includes(token) ? db.therapist : null;
         }),
+      updateProfile: (input) =>
+        run((db) => {
+          const firstName = input.firstName.trim();
+          const lastName = input.lastName.trim();
+          const title = input.title?.trim() || "";
+          const center = input.center !== undefined ? input.center.trim() : db.therapist.center;
+          const nameParts = [title, firstName, lastName]
+            .filter((x) => Boolean(x && x.trim() && x.trim().toLowerCase() !== "brak"))
+            .join(" ")
+            .trim();
+          db.therapist = {
+            ...db.therapist,
+            firstName,
+            lastName,
+            title,
+            name: nameParts || db.therapist.name,
+            center,
+          };
+          return db.therapist;
+        }, true),
       demoCredentials: () => ({ email: "m.wisniewska@centrum-spokoj.pl", password: "hasło-przykładowe" }),
     },
 
