@@ -105,7 +105,8 @@ export interface BackendNoteSectionDto {
 export interface BackendPatientEmotionDto {
   id?: string;
   key: string;
-  name: string;
+  label: string;
+  name?: string;
   valence: "POSITIVE" | "NEGATIVE";
   sortOrder?: number | null;
 }
@@ -361,13 +362,16 @@ export function mapPatientStatus(status: BackendPatientStatus): PatientStatus {
 export function validateNewPatientInput(input: {
   alias: string;
   therapyStartDate: string;
-  schedule: ScheduleRule;
-}): ScheduleRule {
+  schedule?: ScheduleRule | null;
+}): ScheduleRule | null {
   if (!input.alias.trim()) {
     throw new ApiError("validation", "alias");
   }
   if (!DATE_RE.test(input.therapyStartDate)) {
     throw new ApiError("validation", "therapyStartDate");
+  }
+  if (!input.schedule) {
+    return null;
   }
   const { schedule } = input;
   if (![1, 2, 3, 4, 5, 6, 7].includes(schedule.weekday)) {
@@ -395,14 +399,14 @@ export function deriveScheduleRule(
   patientVisits: BackendCalendarVisitDto[],
   at: Date,
   fallbackSchedule?: ScheduleRule | null,
-): ScheduleRule {
+): ScheduleRule | null {
   const today = localDate(at);
   const activeSeriesVisits = patientVisits
     .filter((v) => v.status !== "CANCELLED" && v.seriesId !== null)
     .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
 
   if (activeSeriesVisits.length === 0) {
-    return fallbackSchedule ? { ...fallbackSchedule } : { ...DEFAULT_SCHEDULE_RULE };
+    return fallbackSchedule ? { ...fallbackSchedule } : null;
   }
 
   const anchor = activeSeriesVisits.find((v) => localDate(v.startsAt) >= today) ?? activeSeriesVisits[0];
@@ -426,7 +430,7 @@ export function deriveScheduleRule(
 
 export function mapPatientFromDto(
   dto: BackendPatientSummaryDto | BackendPatientResponseDto,
-  schedule: ScheduleRule,
+  schedule: ScheduleRule | null,
   at: Date,
 ): Patient {
   const createdAt = toWarsawIsoOrFallback(dto.createdAt) ?? toISO(at);
@@ -583,20 +587,20 @@ export function mapEmotionDto(dto: BackendPatientEmotionDto): PatientEmotion {
   return {
     id: dto.id ?? dto.key,
     key: dto.key,
-    name: dto.name,
+    name: dto.label ?? dto.name ?? "",
     valence: dto.valence.toLowerCase() as EmotionValence,
     sortOrder: dto.sortOrder ?? undefined,
   };
 }
 
 export function toEmotionDto(e: PatientEmotion, index: number): BackendPatientEmotionDto {
-  const name = e.name.trim();
+  const label = e.name.trim();
   const rawKey = e.key?.trim();
-  const key = rawKey || slugifyEmotion(name) || `emotion-${index}`;
+  const key = rawKey || slugifyEmotion(label) || `emotion-${index}`;
   return {
     ...(e.id && UUID_RE.test(e.id) ? { id: e.id } : {}),
     key,
-    name,
+    label,
     valence: e.valence.toUpperCase() as "POSITIVE" | "NEGATIVE",
     sortOrder: index,
   };

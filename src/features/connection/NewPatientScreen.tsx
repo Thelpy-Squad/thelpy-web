@@ -49,9 +49,10 @@ function NewPatientForm({
     time: draft.defaults.schedule.time,
     frequency: draft.defaults.schedule.frequency,
   });
+  const [scheduleEnabled, setScheduleEnabled] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const canSave = form.therapyStartDate !== "" && form.time !== "" && form.alias.trim() !== "";
+  const canSave = form.therapyStartDate !== "" && form.alias.trim() !== "" && (!scheduleEnabled || form.time !== "");
 
   async function save() {
     setSaving(true);
@@ -61,12 +62,14 @@ function NewPatientForm({
         draftId: draft.id,
         alias: form.alias.trim(),
         therapyStartDate: form.therapyStartDate,
-        schedule: {
-          weekday: form.weekday,
-          time: form.time,
-          frequency: form.frequency,
-          lengthMinutes: DEFAULT_SESSION_MINUTES,
-        },
+        schedule: scheduleEnabled
+          ? {
+              weekday: form.weekday,
+              time: form.time,
+              frequency: form.frequency,
+              lengthMinutes: DEFAULT_SESSION_MINUTES,
+            }
+          : undefined,
       });
       router.push("/patients");
     } catch (err) {
@@ -115,6 +118,8 @@ function NewPatientForm({
             setForm(next);
           }}
           readOnly={false}
+          scheduleEnabled={scheduleEnabled}
+          onScheduleEnabledChange={setScheduleEnabled}
         />
         <ConnectionCodeCard
           code={draft.code}

@@ -1,14 +1,15 @@
 import { cx } from "./cx";
 import { Icon } from "./Icon";
 
-export interface EmotionChipProps {
+export interface ChipProps {
   label: string;
+  icon?: string;
   selected?: boolean;
   disabled?: boolean;
   onClick?: () => void;
 }
 
-export function EmotionChip({ label, selected, disabled, onClick }: EmotionChipProps) {
+export function Chip({ label, icon, selected, disabled, onClick }: ChipProps) {
   return (
     <button
       type="button"
@@ -17,8 +18,11 @@ export function EmotionChip({ label, selected, disabled, onClick }: EmotionChipP
       disabled={disabled}
       onClick={onClick}
     >
-      {selected ? <Icon name="check" size={18} /> : null}
+      {icon ? <Icon name={icon} size={18} /> : selected ? <Icon name="check" size={18} /> : null}
       <span>{label}</span>
     </button>
   );
 }
+
+export const EmotionChip = Chip;
+export type EmotionChipProps = ChipProps;

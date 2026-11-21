@@ -502,7 +502,7 @@ export function CalendarScreen() {
           visits={visits.filter((v) => v.date === localDate(selectedDay))}
           patients={data.patients}
           onClose={() => setSelectedDay(null)}
-          onVisitAdded={() => {
+          onVisitsChange={() => {
             reload();
           }}
         />

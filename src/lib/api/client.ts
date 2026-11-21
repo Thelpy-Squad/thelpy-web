@@ -44,6 +44,7 @@ export interface ApiClient {
     create(input: NewPatientInput): Promise<Patient>;
     /** Status 'ended', endedAt now; deletes the patient's moments and completions. */
     endTherapy(patientId: string): Promise<void>;
+    delete(patientId: string): Promise<void>;
   };
   pairing: {
     get(patientId: string): Promise<PairingCode | null>;

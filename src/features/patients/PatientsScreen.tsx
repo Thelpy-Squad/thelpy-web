@@ -1,13 +1,12 @@
 "use client";
 
 import { Button, PatientTable } from "@/components/ds";
-import { LockCaption, ScreenError, ScreenLoading } from "@/components/panel";
+import { ScreenError, ScreenLoading } from "@/components/panel";
 import { api } from "@/lib/api";
 import { now } from "@/lib/clock";
 import { formatPatientsSubtitle, toPatientTableRows } from "@/lib/format";
 import { useApi } from "@/lib/hooks/useApi";
 import { EmptyPatients } from "./EmptyPatients";
-import { TodayCard } from "./TodayCard";
 
 export function PatientsScreen() {
   const { data: items, error, loading, reload } = useApi(() => api.patients.list(), []);
@@ -16,12 +15,12 @@ export function PatientsScreen() {
   if (error || !items) return <ScreenError onRetry={reload} />;
 
   const at = now();
-  const todayItem = items.find((item) => item.sessionToday !== null);
 
   return (
     <main
       style={{
-        flex: "999 1 560px",
+        flex: 1,
+        minHeight: "100%",
         minWidth: 0,
         boxSizing: "border-box",
         padding: "32px 40px",

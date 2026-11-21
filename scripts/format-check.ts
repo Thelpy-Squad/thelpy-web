@@ -78,16 +78,16 @@ eq(
   f.formatPatientSubtitle(P("p-27")),
   "W terapii od 3 października · sesje w czwartki o 17:00 · aplikacja połączona",
 );
-const bi = { ...P("p-27"), schedule: { ...P("p-27").schedule, frequency: "biweekly" as const } };
+const bi = { ...P("p-27"), schedule: { ...P("p-27").schedule!, frequency: "biweekly" as const } };
 eq(
   "formatPatientSubtitle(biweekly)",
   f.formatPatientSubtitle(bi),
   "W terapii od 3 października · sesje co 2 tygodnie w czwartki o 17:00 · aplikacja połączona",
 );
-const tue = { ...P("p-27"), schedule: { ...P("p-27").schedule, weekday: 2 as const } };
+const tue = { ...P("p-27"), schedule: { ...P("p-27").schedule!, weekday: 2 as const } };
 eq("formatPatientSubtitle(tue)", f.formatPatientSubtitle(tue).split(" · ")[1], "sesje we wtorki o 17:00");
-eq("formatScheduleTag", f.formatScheduleTag(P("p-27").schedule), "Czwartki, 17:00, co tydzień");
-eq("formatScheduleTag(biweekly)", f.formatScheduleTag(bi.schedule), "Czwartki, 17:00, co 2 tygodnie");
+eq("formatScheduleTag", f.formatScheduleTag(P("p-27").schedule!), "Czwartki, 17:00, co tydzień");
+eq("formatScheduleTag(biweekly)", f.formatScheduleTag(bi.schedule!), "Czwartki, 17:00, co 2 tygodnie");
 eq("toSessionRows", f.toSessionRows(upcomingSessions(db, P("p-27"), NOW).slice(0, 3)), [
   { id: "p-27:2025-10-16", icon: "event", title: "Czwartek 16.10, 17:00", caption: "Widok sesji otworzy się tego dnia" },
   { id: "p-27:2025-10-23", icon: "event", title: "Czwartek 23.10, 17:00", caption: null },

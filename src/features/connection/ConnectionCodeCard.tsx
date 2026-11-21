@@ -155,9 +155,6 @@ export function ConnectionCodeCard({
                 <Button variant="text" icon="content_copy" onClick={copy}>
                   Kopiuj kod
                 </Button>
-                <Button variant="text" icon="print" onClick={() => window.print()}>
-                  Drukuj z instrukcją
-                </Button>
               </div>
             </>
           )}
@@ -168,12 +165,7 @@ export function ConnectionCodeCard({
         <Banner tone="neutral" title="Pacjent jest już zapisany">
           Na liście widnieje jako „Czeka na połączenie”. Nowy kod możesz wygenerować w każdej chwili, także na sesji.
         </Banner>
-      ) : (
-        <Banner tone="privacy" title="Co zobaczysz po połączeniu">
-          Do dnia sesji tylko status połączenia. Liczby momentów i wykonanie zadań – wyłącznie w dniu spotkania. Notes
-          pacjent pokazuje sam.
-        </Banner>
-      )}
+      ) : null}
     </section>
   );
 }

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
-import { Button } from "@/components/ds";
+import { Button } from "./Button";
 import { BrandLogo } from "@/components/panel";
 
 export interface NavItem {
@@ -28,7 +28,7 @@ export function WebSidebar({ items = DEFAULT_ITEMS, active, onLogout }: WebSideb
   return (
     <aside className="th-side">
       <div style={{ display: "flex", alignItems: "center", gap: "2px", justifyContent: "center"}}>
-        <BrandLogo width={80}></BrandLogo>
+        <BrandLogo width={80} />
       </div>
 
       <nav className="th-side-nav">

@@ -6,14 +6,14 @@ import { useState } from "react";
 import { Button, Icon, WidgetToggle } from "@/components/ds";
 import { PatientHeader, useSnackbar } from "@/components/panel";
 import { api } from "@/lib/api";
-import type { PatientConfig, Session, ToggleableWidgetId, WidgetId } from "@/lib/api/types";
+import type { PatientConfig, ToggleableWidgetId, WidgetId } from "@/lib/api/types";
 import { WIDGET_CATALOG } from "@/lib/catalog/widgets";
 import { usePatient } from "@/lib/patient/PatientProvider";
+import { DeletePatientDialog } from "./DeletePatientDialog";
 import { EndTherapyDialog } from "./EndTherapyDialog";
 
 export interface ConfigFormProps {
   config: PatientConfig;
-  sessions?: Session[];
   dialogOpen: boolean;
   onReload?: () => void;
 }
@@ -42,6 +42,8 @@ export function ConfigForm({ config, dialogOpen, onReload }: ConfigFormProps) {
   const [widgets, setWidgets] = useState(config.widgets);
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const hasChanges = TOGGLEABLE.some((k) => widgets[k] !== config.widgets[k]);
 
@@ -67,6 +69,17 @@ export function ConfigForm({ config, dialogOpen, onReload }: ConfigFormProps) {
       router.replace("/patients");
     } catch {
       setConfirming(false);
+      show("Nie udało się zapisać. Spróbuj ponownie.");
+    }
+  }
+
+  async function deletePatient() {
+    setDeleting(true);
+    try {
+      await api.patients.delete(id);
+      router.replace("/patients");
+    } catch {
+      setDeleting(false);
       show("Nie udało się zapisać. Spróbuj ponownie.");
     }
   }
@@ -169,8 +182,42 @@ export function ConfigForm({ config, dialogOpen, onReload }: ConfigFormProps) {
 
       {divider}
 
+      {patient.patient.status !== "ended" ? (
+        <>
+          <section
+            aria-labelledby="h-end"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              textAlign: "center",
+              gap: "12px",
+              width: "100%",
+            }}
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px", alignItems: "center" }}>
+              <h2 id="h-end" className="title-sm" style={{ margin: 0 }}>
+                Zakończenie terapii
+              </h2>
+              <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
+                Aplikacja pacjenta przejdzie w tryb tylko do odczytu, a widok sesji przestanie się otwierać.
+              </p>
+            </div>
+            <Button
+              variant="destructive"
+              icon="logout"
+              href={`/patients/${id}/config/end`}
+            >
+              Zakończ terapię
+            </Button>
+          </section>
+
+          {divider}
+        </>
+      ) : null}
+
       <section
-        aria-labelledby="h-end"
+        aria-labelledby="h-delete"
         style={{
           display: "flex",
           flexDirection: "column",
@@ -181,19 +228,19 @@ export function ConfigForm({ config, dialogOpen, onReload }: ConfigFormProps) {
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: "4px", alignItems: "center" }}>
-          <h2 id="h-end" className="title-sm" style={{ margin: 0 }}>
-            Zakończenie terapii
+          <h2 id="h-delete" className="title-sm" style={{ margin: 0 }}>
+            Usuwanie pacjenta
           </h2>
           <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
-            Aplikacja pacjenta przejdzie w tryb tylko do odczytu, a widok sesji przestanie się otwierać.
+            Trwałe usunięcie pacjenta, powiązanych danych oraz unieważnienie dostępu do aplikacji mobilnej.
           </p>
         </div>
         <Button
           variant="destructive"
-          icon="logout"
-          href={`/patients/${id}/config/end`}
+          icon="delete"
+          onClick={() => setDeleteDialogOpen(true)}
         >
-          Zakończ terapię
+          Usuń pacjenta
         </Button>
       </section>
 
@@ -203,6 +250,15 @@ export function ConfigForm({ config, dialogOpen, onReload }: ConfigFormProps) {
           confirming={confirming}
           onCancel={() => router.push(`/patients/${id}/config`)}
           onConfirm={endTherapy}
+        />
+      ) : null}
+
+      {deleteDialogOpen ? (
+        <DeletePatientDialog
+          alias={alias}
+          deleting={deleting}
+          onCancel={() => setDeleteDialogOpen(false)}
+          onConfirm={deletePatient}
         />
       ) : null}
     </main>

@@ -1,8 +1,7 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import { Button, Icon } from "@/components/ds";
-import { cx } from "@/components/ds/cx";
+import { Button, Chip, Icon } from "@/components/ds";
 import type { EmotionValence, PatientEmotion } from "@/lib/api/types";
 
 export interface EmotionsCardProps {
@@ -99,22 +98,18 @@ export function EmotionsCard({
         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
           <span className="label">Wydźwięk</span>
           <div style={{ display: "flex", gap: "8px" }}>
-            <button
-              type="button"
-              className={cx("th-chip", newValence === "positive" && "th-chip-on")}
+            <Chip
+              icon="sentiment_satisfied"
+              label="Pozytywna"
+              selected={newValence === "positive"}
               onClick={() => onNewValenceChange("positive")}
-            >
-              <Icon name="sentiment_satisfied" size={18} />
-              <span>Pozytywna</span>
-            </button>
-            <button
-              type="button"
-              className={cx("th-chip", newValence === "negative" && "th-chip-on")}
+            />
+            <Chip
+              icon="sentiment_dissatisfied"
+              label="Negatywna"
+              selected={newValence === "negative"}
               onClick={() => onNewValenceChange("negative")}
-            >
-              <Icon name="sentiment_dissatisfied" size={18} />
-              <span>Negatywna</span>
-            </button>
+            />
           </div>
         </div>
         <Button variant="tonal" icon="add" disabled={!canAdd} onClick={onAdd}>

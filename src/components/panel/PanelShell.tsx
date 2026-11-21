@@ -46,7 +46,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
           }}
         />
       </div>
-      <div style={{ flex: 1, overflow: "auto", minWidth: 0 }}>
+      <div style={{ flex: 1, overflow: "auto", minWidth: 0, display: "flex", flexDirection: "column" }}>
         {children}
       </div>
     </div>

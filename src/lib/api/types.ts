@@ -45,7 +45,7 @@ export interface Patient {
   status: PatientStatus;
   createdAt: ISODateTime;
   therapyStartDate: ISODate;
-  schedule: ScheduleRule;
+  schedule: ScheduleRule | null;
   appLinkedAt: ISODateTime | null;
   endedAt: ISODateTime | null;
 }
@@ -79,7 +79,7 @@ export interface NewPatientInput {
   draftId: string;
   alias: string;
   therapyStartDate: ISODate;
-  schedule: ScheduleRule;
+  schedule?: ScheduleRule | null;
 }
 
 export type ToggleableWidgetId = "stress" | "mood" | "homework" | "notes";

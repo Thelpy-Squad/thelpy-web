@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { formatPatientSubtitle } from "@/lib/format";
 import { usePatient } from "@/lib/patient/PatientProvider";
 import { Crumb } from "./Crumb";
-import type { PatientTab } from "./PatientTabs";
+export type PatientTab = "config" | "homework" | "notes" | "stress-moments" | "session" | "mood";
 
 export interface PatientHeaderProps {
   subtitle?: string;

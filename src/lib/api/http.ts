@@ -40,12 +40,16 @@ import {
   type BackendWeeklyTaskProgressDto,
 } from "./http/mappers";
 import {
+  clearActiveHttpDraftId,
   clearFallbackDraft,
+  defaultNewPatientDefaults,
+  getActiveHttpDraftId,
   getFallbackSchedule,
   getFallbackSharedNote,
   getFallbackTherapistProfile,
-  getOrCreateFallbackDraft,
   recordFallbackViewOpened,
+  removeFallbackSchedule,
+  saveActiveHttpDraftId,
   saveFallbackSchedule,
   saveFallbackTherapistProfile,
 } from "./http/mockFallback";
@@ -59,12 +63,14 @@ import {
   latestSessionDateFromSessions,
   weekWindowFromSessions,
 } from "./http/visitsHelpers";
-import type { PatientSummary, Session, Therapist } from "./types";
+import type { PatientDraft, PatientSummary, Session, Therapist } from "./types";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function createHttpApi(baseUrl: string): ApiClient {
   const request = createHttpRequester(baseUrl);
+  let inFlightDraft: Promise<PatientDraft> | null = null;
 
   async function fetchVisitsInRange(from: string, to: string): Promise<BackendCalendarVisitDto[]> {
     return request<BackendCalendarVisitDto[]>(
@@ -284,55 +290,128 @@ export function createHttpApi(baseUrl: string): ApiClient {
         return summarizeBackendPatient(patient, patientVisits, at);
       },
 
-      getDraft: async () => getOrCreateFallbackDraft(now()),
+      getDraft: async () => {
+        if (inFlightDraft) return inFlightDraft;
+        inFlightDraft = (async () => {
+          const at = now();
+          const toDraft = (dto: BackendPatientDraftDto): PatientDraft => {
+            const code = mapPairingDtoToCode(dto);
+            if (!code) {
+              throw new ApiError("network", "Nie udało się wygenerować kodu połączenia.");
+            }
+            return {
+              id: dto.patientId,
+              alias: "",
+              code,
+              defaults: defaultNewPatientDefaults(at),
+            };
+          };
+
+          const existingId = getActiveHttpDraftId();
+          if (existingId && UUID_RE.test(existingId)) {
+            try {
+              const [patient, pairing] = await Promise.all([
+                request<BackendPatientResponseDto>(`/patients/${encodeURIComponent(existingId)}`),
+                request<BackendPatientDraftDto>(`/patients/${encodeURIComponent(existingId)}/pairing`),
+              ]);
+              if (patient.status === "PENDING") {
+                const existingCode = mapPairingDtoToCode(pairing);
+                if (existingCode && new Date(existingCode.expiresAt).getTime() > at.getTime()) {
+                  return toDraft(pairing);
+                }
+                const regenerated = await request<BackendPatientDraftDto>(
+                  `/patients/${encodeURIComponent(existingId)}/pairing`,
+                  { method: "POST" },
+                );
+                return toDraft(regenerated);
+              }
+            } catch {
+              clearActiveHttpDraftId();
+            }
+          }
+
+          const created = await request<BackendPatientDraftDto>("/patients/draft", { method: "POST" });
+          saveActiveHttpDraftId(created.patientId);
+          return toDraft(created);
+        })();
+
+        try {
+          return await inFlightDraft;
+        } finally {
+          inFlightDraft = null;
+        }
+      },
 
       create: async (input) => {
         const at = now();
         const normalizedSchedule = validateNewPatientInput(input);
         const alias = input.alias.trim();
 
-        const firstSessionDate = findFirstSessionDate(input.therapyStartDate, normalizedSchedule.weekday);
-        const intervalWeeks = normalizedSchedule.frequency === "biweekly" ? 2 : 1;
-        const numberOfSessions = 12;
-        const startTime = parseTime(normalizedSchedule.time);
-        if (!startTime) {
-          throw new ApiError("validation", "time");
-        }
-        const endTime = fromMinutes(toMinutes(startTime) + normalizedSchedule.lengthMinutes);
-        const rangeEnd = addDays(firstSessionDate, (numberOfSessions - 1) * intervalWeeks * 7);
+        let seriesPlan: {
+          firstSessionDate: string;
+          intervalWeeks: number;
+          numberOfSessions: number;
+          durationMinutes: number;
+        } | null = null;
 
-        const existingVisits = await fetchVisitsInRange(firstSessionDate, rangeEnd);
-        const conflict = findSeriesConflict(existingVisits, {
-          startDate: firstSessionDate,
-          intervalWeeks,
-          numberOfSessions,
-          startTime,
-          endTime,
-          durationMinutes: normalizedSchedule.lengthMinutes,
-        });
-        if (conflict) {
-          throw new ApiError("conflict", conflict);
-        }
+        if (normalizedSchedule) {
+          const firstSessionDate = findFirstSessionDate(input.therapyStartDate, normalizedSchedule.weekday);
+          const intervalWeeks = normalizedSchedule.frequency === "biweekly" ? 2 : 1;
+          const numberOfSessions = 12;
+          const startTime = parseTime(normalizedSchedule.time);
+          if (!startTime) {
+            throw new ApiError("validation", "time");
+          }
+          const endTime = fromMinutes(toMinutes(startTime) + normalizedSchedule.lengthMinutes);
+          const rangeEnd = addDays(firstSessionDate, (numberOfSessions - 1) * intervalWeeks * 7);
 
-        const createdDraft = await request<BackendPatientDraftDto>("/patients", {
-          method: "POST",
-          body: { alias, therapyStartDate: input.therapyStartDate },
-        });
-
-        saveFallbackSchedule(createdDraft.patientId, normalizedSchedule);
-
-        await request<BackendCalendarVisitDto[]>("/visits/series", {
-          method: "POST",
-          body: {
-            patientId: createdDraft.patientId,
+          const existingVisits = await fetchVisitsInRange(firstSessionDate, rangeEnd);
+          const conflict = findSeriesConflict(existingVisits, {
             startDate: firstSessionDate,
-            startTime: normalizedSchedule.time,
-            durationMinutes: normalizedSchedule.lengthMinutes,
             intervalWeeks,
             numberOfSessions,
+            startTime,
+            endTime,
+            durationMinutes: normalizedSchedule.lengthMinutes,
+          });
+          if (conflict) {
+            throw new ApiError("conflict", conflict);
+          }
+
+          seriesPlan = {
+            firstSessionDate,
+            intervalWeeks,
+            numberOfSessions,
+            durationMinutes: normalizedSchedule.lengthMinutes,
+          };
+        }
+
+        const draftId = UUID_RE.test(input.draftId) ? input.draftId : undefined;
+        const createdDraft = await request<BackendPatientDraftDto>("/patients", {
+          method: "POST",
+          body: {
+            ...(draftId ? { draftId } : {}),
+            alias,
+            therapyStartDate: input.therapyStartDate,
           },
         });
 
+        if (normalizedSchedule && seriesPlan) {
+          saveFallbackSchedule(createdDraft.patientId, normalizedSchedule);
+          await request<BackendCalendarVisitDto[]>("/visits/series", {
+            method: "POST",
+            body: {
+              patientId: createdDraft.patientId,
+              startDate: seriesPlan.firstSessionDate,
+              startTime: normalizedSchedule.time,
+              durationMinutes: seriesPlan.durationMinutes,
+              intervalWeeks: seriesPlan.intervalWeeks,
+              numberOfSessions: seriesPlan.numberOfSessions,
+            },
+          });
+        }
+
+        clearActiveHttpDraftId();
         clearFallbackDraft();
 
         const createdPatient = await request<BackendPatientResponseDto>(
@@ -345,6 +424,13 @@ export function createHttpApi(baseUrl: string): ApiClient {
         await request<BackendPatientResponseDto>(`/patients/${encodeURIComponent(patientId)}/end`, {
           method: "POST",
         });
+      },
+
+      delete: async (patientId) => {
+        await request<void>(`/patients/${encodeURIComponent(patientId)}`, {
+          method: "DELETE",
+        });
+        removeFallbackSchedule(patientId);
       },
     },
 

@@ -80,7 +80,7 @@ function MoodContent({
     }
 
     const newEmotion: PatientEmotion = {
-      id: `e-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: "e-" + crypto.randomUUID(),
       key,
       name: trimmed,
       valence: newValence,

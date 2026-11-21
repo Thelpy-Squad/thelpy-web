@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Icon } from "./Icon";
 
 export interface PatientTableRow {
   alias: string;
@@ -7,7 +6,6 @@ export interface PatientTableRow {
   status: "active" | "ended" | "pending";
   sessionToday?: boolean;
   unlocks?: string;
-  /** When set, the alias cell becomes a link (`.th-table-link`). */
   href?: string;
 }
 
@@ -36,8 +34,8 @@ export function PatientTable({ rows }: PatientTableProps) {
         </tr>
       </thead>
       <tbody>
-        {(rows || []).map((r, i) => (
-          <tr key={i}>
+        {(rows || []).map((r) => (
+          <tr key={r.alias}>
             <td className="title-sm">
               {r.href ? (
                 <Link className="th-table-link" href={r.href}>

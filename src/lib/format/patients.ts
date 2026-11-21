@@ -87,7 +87,8 @@ export function formatSavedSubtitle(patient: Patient): string {
   return `Zapisano ${dayMonth(dateOf(patient.createdAt))} · czeka na połączenie aplikacji`;
 }
 
-function scheduleClause(rule: ScheduleRule): string {
+function scheduleClause(rule: ScheduleRule | null): string {
+  if (!rule) return "brak stałego terminu sesji";
   const i = wdIndexOfRule(rule.weekday);
   const every = rule.frequency === "biweekly" ? "co 2 tygodnie " : "";
   return `sesje ${every}${prepositionW(i)} ${WEEKDAY_PLURAL[i]} o ${hmFromString(rule.time)}`;
