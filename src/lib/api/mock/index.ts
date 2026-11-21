@@ -3,7 +3,7 @@ import { CUSTOM_SECTION_ICON, DEFAULT_NOTE_SECTIONS, MAX_NOTE_SECTIONS } from ".
 import { now } from "../../clock";
 import { checkRecurringSeriesConflict, checkSingleVisitConflict } from "../../calendar/conflicts";
 import { addDays, daysBetween, localDate, toISO, weekdayOf } from "../../time";
-import { fromMinutes, parseTime, toMinutes, validateVisitTimes } from "../../timeOfDay";
+import { formatTime, fromMinutes, parseTime, toMinutes, validateVisitTimes } from "../../timeOfDay";
 import type { ApiClient } from "../client";
 import { ApiError } from "../errors";
 import type {
@@ -537,6 +537,14 @@ export function createMockApi(): ApiClient {
               createdAt,
             };
             db.recurringSeries.push(series);
+            if (!p.schedule && (repeatWeeks === 1 || repeatWeeks === 2)) {
+              p.schedule = {
+                weekday: weekdayOf(input.date),
+                time: formatTime(input.startTime),
+                frequency: repeatWeeks === 2 ? "biweekly" : "weekly",
+                lengthMinutes: Math.max(15, toMinutes(input.endTime) - toMinutes(input.startTime)),
+              };
+            }
 
             return {
               id: `${series.id}:${input.date}`,
@@ -678,6 +686,10 @@ export function createMockApi(): ApiClient {
               originalDate: occurrenceDate,
               cancelled: true,
             };
+            db.overrides[series.patientId] = [
+              ...(db.overrides[series.patientId] ?? []).filter((o) => o.originalDate !== occurrenceDate),
+              { originalDate: occurrenceDate, cancelled: true },
+            ];
           } else {
             const idx = db.singleVisits.findIndex((v) => v.id === visitId);
             if (idx === -1) throw new ApiError("not_found", "visit " + visitId);
@@ -688,7 +700,15 @@ export function createMockApi(): ApiClient {
       deleteSeries: (seriesId: string) =>
         run((db) => {
           db.recurringSeries ??= [];
+          const removed = db.recurringSeries.find((s) => s.id === seriesId);
           db.recurringSeries = db.recurringSeries.filter((s) => s.id !== seriesId);
+          if (removed) {
+            const stillHasSeries = db.recurringSeries.some((s) => s.patientId === removed.patientId);
+            if (!stillHasSeries) {
+              const p = db.patients.find((x) => x.id === removed.patientId);
+              if (p) p.schedule = null;
+            }
+          }
         }, true),
     },
   };

@@ -86,7 +86,7 @@ export function ConnectionCodeCard({
         )}
       </div>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "center" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "center", flex: 1 }}>
         {expired ? (
           <div
             style={{

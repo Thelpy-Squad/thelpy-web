@@ -1,6 +1,7 @@
 export { PanelShell } from "./PanelShell";
 export { Crumb, type CrumbProps } from "./Crumb";
 export { PatientHeader, type PatientHeaderProps, type PatientTab } from "./PatientHeader";
+export { PatientStatsContent, type PatientStatsContentProps } from "./PatientStatsContent";
 export { LockCaption } from "./LockCaption";
 export { Pill } from "./Pill";
 export { QrCode } from "./QrCode";

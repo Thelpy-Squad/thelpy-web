@@ -6,6 +6,7 @@ import { WebSidebar, type NavItem } from "@/components/ds/WebSidebar";
 import { useSession } from "@/lib/auth/AuthProvider";
 
 const NAV_ITEMS: NavItem[] = [
+  { id: "home", label: "Strona główna", icon: "home", href: "/home" },
   { id: "patients", label: "Pacjenci", icon: "group", href: "/patients" },
   { id: "calendar", label: "Kalendarz", icon: "calendar_month", href: "/calendar" },
   { id: "settings", label: "Ustawienia", icon: "settings", href: "/settings" },

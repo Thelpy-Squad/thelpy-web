@@ -41,8 +41,8 @@ eq("formatPatientsSubtitle(0)", f.formatPatientsSubtitle(NOW, []), "Czwartek, 16
 eq("list order", items.map((i) => i.patient.alias), ["P-27", "P-31", "P-12", "P-08"]);
 eq("formatTodayCardTitle", f.formatTodayCardTitle(p27), "Dziś o 17:00 sesja z P-27");
 eq("toPatientTableRows", f.toPatientTableRows(items, NOW), [
-  { alias: "P-27", nextSession: "Dziś, 17:00", status: "active", sessionToday: true, href: "/patients/p-27/config" },
-  { alias: "P-31", nextSession: "Pt 17.10, 12:00", status: "active", unlocks: "pt 17.10", href: "/patients/p-31/config" },
+  { alias: "P-27", nextSession: "Dziś, 17:00", status: "active", sessionToday: true, href: "/patients/p-27" },
+  { alias: "P-31", nextSession: "Pt 17.10, 12:00", status: "active", unlocks: "pt 17.10", href: "/patients/p-31" },
   { alias: "P-12", nextSession: "Czeka na połączenie aplikacji", status: "pending", href: "/patients/p-12/connection" },
   { alias: "P-08", nextSession: "—", status: "ended" },
 ]);

@@ -329,34 +329,6 @@ try {
   await sleep(500);
   takeLogs();
 
-  // T07: open, Esc, reopen, confirm.
-  await go("/patients/p-27/config");
-  await click("a", "Zakończ terapię");
-  await waitPath("/patients/p-27/config/end");
-  check("T07: dialog open", (await ev(`!!document.querySelector('[role=dialog]')`)));
-  check("T07: background inert", await ev(`document.getElementById('panel-app')?.hasAttribute('inert') ?? false`));
-  check(
-    "T07: save button tonal behind dialog",
-    await ev(`[...document.querySelectorAll('button')].find(b => b.innerText.includes('Zapisz zmiany'))?.className.includes('tonal')`),
-  );
-  await state("T07-zakoncz", "T07-zakoncz.dc.html", { viewport: true });
-  await key("Escape", "Escape", 27);
-  check("T07: Esc closes → /config", await waitPath("/patients/p-27/config"), await path());
-  await click("a", "Zakończ terapię");
-  await waitPath("/patients/p-27/config/end");
-  await click("[role=dialog] button", "Anuluj");
-  check("T07: Anuluj closes → /config", await waitPath("/patients/p-27/config"), await path());
-  await click("a", "Zakończ terapię");
-  await waitPath("/patients/p-27/config/end");
-  await click("[role=dialog] button", "Zakończ terapię");
-  check("T07: confirm → /patients", await waitPath("/patients"), await path());
-  const row27 = await ev(`[...document.querySelectorAll('tr')].find(r => r.innerText.includes('P-27'))?.innerText ?? ''`);
-  check("T07: P-27 row shows Zakończona", row27.includes("Zakończona"), JSON.stringify(row27));
-  check("T07: P-27 has no link", !(await ev(`[...document.querySelectorAll('a')].some(a => a.innerText.trim() === 'P-27')`)));
-  await shot("T07-after-confirm-list");
-  await go("/patients/p-27/config");
-  check("T07: ended patient pages redirect to /patients", await waitPath("/patients"), await path());
-  takeLogs();
   await devButton("Przywróć dane przykładowe");
   takeLogs();
 

@@ -73,7 +73,7 @@ export function ConnectionScreen() {
         </p>
       </header>
 
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "stretch" }}>
         <PatientDataCard
           readOnly
           scheduleEnabled={p.schedule !== null}

@@ -26,7 +26,6 @@ const STATES: { mockup: string; href: string; how: string }[] = [
   { mockup: "T06-zablokowany (P-31)", href: "/patients/p-31/session?now=reset", how: "sesja jutro" },
   { mockup: "T06-odblokowany", href: "/patients/p-27/session?now=reset", how: "przed 17:06" },
   { mockup: "T06-notes", href: "/patients/p-27/session?now=2025-10-16T17:10", how: "zegar 16.10 17:10" },
-  { mockup: "T07-zakoncz", href: "/patients/p-27/config/end?now=reset", how: "" },
 ];
 
 interface Snapshot {

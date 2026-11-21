@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
@@ -15,6 +16,9 @@ export interface WidgetToggleProps {
   onChange?: (v: boolean) => void;
   state?: "normal" | "locked" | "soon";
   action?: ReactNode;
+  href?: string;
+  linkLabel?: string;
+  disabledHint?: string;
 }
 
 export function WidgetToggle({
@@ -26,12 +30,26 @@ export function WidgetToggle({
   onChange,
   state = "normal",
   action,
+  href,
+  linkLabel,
+  disabledHint,
 }: WidgetToggleProps) {
   const [on, setOn] = useControlled(checked, !!defaultChecked);
   const locked = state === "locked";
   const soon = state === "soon";
   return (
-    <div className={cx("th-card", "th-wtoggle", soon && "th-wtoggle-soon")}>
+    <div
+      className={cx("th-card", "th-wtoggle", soon && "th-wtoggle-soon", href && "th-wtoggle-link")}
+      title={!href ? disabledHint : undefined}
+    >
+      {href ? (
+        <Link
+          href={href}
+          className="th-wtoggle-overlay"
+          aria-label={linkLabel ?? title}
+          title={linkLabel ?? title}
+        />
+      ) : null}
       <span className="th-widget-icon">
         <Icon name={icon || "widgets"} size={20} />
       </span>
@@ -48,7 +66,7 @@ export function WidgetToggle({
           </p>
         ) : null}
       </div>
-      <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "12px", flexShrink: 0, position: "relative", zIndex: 1 }}>
         {action}
         <Switch
           checked={locked ? true : soon ? false : on}
