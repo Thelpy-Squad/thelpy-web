@@ -9,7 +9,10 @@ import { useApi } from "@/lib/hooks/useApi";
 import { EmptyPatients } from "./EmptyPatients";
 
 export function PatientsScreen() {
-  const { data: items, error, loading, reload } = useApi(() => api.patients.list(), []);
+  const { data: items, error, loading, reload } = useApi(() => api.patients.list(), [], {
+    pollMs: 15000,
+    revalidateOnFocus: true,
+  });
 
   if (loading && !items) return <ScreenLoading />;
   if (error || !items) return <ScreenError onRetry={reload} />;

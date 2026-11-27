@@ -7,7 +7,6 @@ import { Crumb, ScreenError, ScreenLoading, useSnackbar } from "@/components/pan
 import { api } from "@/lib/api";
 import { ApiError } from "@/lib/api/errors";
 import type { PatientDraft, ToggleableWidgetId, WidgetId } from "@/lib/api/types";
-import { DEFAULT_NOTE_SECTIONS } from "@/lib/catalog/noteSections";
 import { DEFAULT_SESSION_MINUTES } from "@/lib/catalog/schedule";
 import { WIDGET_CATALOG } from "@/lib/catalog/widgets";
 import { useApi } from "@/lib/hooks/useApi";
@@ -86,12 +85,7 @@ function NewPatientForm({
           : undefined,
       });
       if (TOGGLEABLE.some((k) => !widgets[k])) {
-        const currentConfig = await api.config.get(created.id);
-        await api.config.save(created.id, {
-          widgets,
-          noteSections:
-            currentConfig.noteSections.length > 0 ? currentConfig.noteSections : DEFAULT_NOTE_SECTIONS,
-        });
+        await api.config.saveWidgets(created.id, widgets);
       }
       router.push("/patients");
     } catch (err) {

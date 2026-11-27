@@ -71,7 +71,7 @@ export function PatientOverviewScreen() {
       return toMinutes(a.startTime) - toMinutes(b.startTime);
     });
     return { stress, progress, patientVisits };
-  }, [id, today]);
+  }, [id, today], { pollMs: 15000, revalidateOnFocus: true });
 
   const [cancelTarget, setCancelTarget] = useState<CalendarVisit | null>(null);
   const [cancelSeriesTarget, setCancelSeriesTarget] = useState<string | null>(null);

@@ -340,6 +340,35 @@ export function createMockApi(): ApiClient {
           };
           return db.configs[patientId];
         }, true),
+      saveWidgets: (patientId, widgets) =>
+        run((db, at) => {
+          findPatient(db, patientId);
+          const current = db.configs[patientId] ?? defaultConfig(patientId, toISO(at));
+          db.configs[patientId] = {
+            ...current,
+            widgets: { ...widgets },
+            updatedAt: toISO(at),
+          };
+          return db.configs[patientId];
+        }, true),
+      saveNoteSections: (patientId, noteSections) =>
+        run((db, at) => {
+          findPatient(db, patientId);
+          const current = db.configs[patientId] ?? defaultConfig(patientId, toISO(at));
+          const nextInput: PatientConfigInput = { widgets: current.widgets, noteSections };
+          validateConfig(nextInput);
+          db.configs[patientId] = {
+            ...current,
+            noteSections: noteSections.map((s) => ({
+              id: s.id,
+              title: s.title.trim(),
+              kind: s.kind,
+              icon: s.kind === "custom" ? s.icon || CUSTOM_SECTION_ICON : s.icon,
+            })),
+            updatedAt: toISO(at),
+          };
+          return db.configs[patientId];
+        }, true),
       getEmotions: (patientId) =>
         run((db) => {
           findPatient(db, patientId);

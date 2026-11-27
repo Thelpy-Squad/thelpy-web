@@ -6,6 +6,7 @@ import type {
   HomeworkTaskInput,
   LoginResult,
   NewPatientInput,
+  NoteSectionConfig,
   PairingCode,
   Patient,
   PatientConfig,
@@ -55,6 +56,8 @@ export interface ApiClient {
     get(patientId: string): Promise<PatientConfig>;
     /** Validation: at most 6 sections, the 3 defaults kept. */
     save(patientId: string, input: PatientConfigInput): Promise<PatientConfig>;
+    saveWidgets(patientId: string, widgets: PatientConfig["widgets"]): Promise<PatientConfig>;
+    saveNoteSections(patientId: string, noteSections: NoteSectionConfig[]): Promise<PatientConfig>;
     getEmotions(patientId: string): Promise<PatientEmotion[]>;
     saveEmotions(patientId: string, emotions: PatientEmotion[]): Promise<PatientEmotion[]>;
   };

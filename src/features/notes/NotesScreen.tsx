@@ -52,7 +52,7 @@ function NotesContent({
   async function save() {
     setSaving(true);
     try {
-      await api.config.save(patientId, { widgets: config.widgets, noteSections: sections });
+      await api.config.saveNoteSections(patientId, sections);
       show("Zapisano zmiany");
       onReload();
     } catch {

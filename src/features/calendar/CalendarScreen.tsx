@@ -61,7 +61,7 @@ export function CalendarScreen() {
       api.visits.list(currentMonthKey),
     ]);
     return { patients, visits };
-  }, [currentMonthKey]);
+  }, [currentMonthKey], { pollMs: 30000, revalidateOnFocus: true });
 
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => currentDate.getFullYear());

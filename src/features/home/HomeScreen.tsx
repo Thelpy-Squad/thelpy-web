@@ -22,7 +22,10 @@ export function HomeScreen() {
 
   const selectedMonthKey = selectedDate.slice(0, 7);
 
-  const { data: visits, error, loading, reload } = useApi(() => api.visits.list(selectedMonthKey), [selectedMonthKey]);
+  const { data: visits, error, loading, reload } = useApi(() => api.visits.list(selectedMonthKey), [selectedMonthKey], {
+    pollMs: 15000,
+    revalidateOnFocus: true,
+  });
 
   if (loading && !visits) return <ScreenLoading />;
   if (error || !visits) return <ScreenError onRetry={reload} />;

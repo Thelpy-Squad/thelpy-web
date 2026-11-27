@@ -529,28 +529,36 @@ export function mapPatientConfig(
   };
 }
 
-export function validatePatientConfigInput(input: PatientConfigInput): void {
-  if (input.noteSections.length > MAX_NOTE_SECTIONS) {
+export function validateNoteSectionsInput(noteSections: PatientConfigInput["noteSections"]): void {
+  if (noteSections.length > MAX_NOTE_SECTIONS) {
     throw new ApiError("validation", "too many sections");
   }
-  for (const s of input.noteSections) {
+  for (const s of noteSections) {
     if (!s.title.trim()) {
       throw new ApiError("validation", "empty section title");
     }
   }
 }
 
-export function toUpdateGeneralConfigDto(input: PatientConfigInput): BackendUpdateGeneralConfigDto {
+export function validatePatientConfigInput(input: PatientConfigInput): void {
+  validateNoteSectionsInput(input.noteSections);
+}
+
+export function toUpdateWidgetsDto(widgets: PatientConfigInput["widgets"]): BackendUpdateGeneralConfigDto {
   return {
-    widgetMoments: Boolean(input.widgets.stress),
-    widgetWellbeingRating: Boolean(input.widgets.mood),
-    widgetTasks: Boolean(input.widgets.homework),
-    widgetNotes: Boolean(input.widgets.notes),
+    widgetMoments: Boolean(widgets.stress),
+    widgetWellbeingRating: Boolean(widgets.mood),
+    widgetTasks: Boolean(widgets.homework),
+    widgetNotes: Boolean(widgets.notes),
   };
 }
 
-export function toNoteSectionDtos(input: PatientConfigInput): BackendNoteSectionDto[] {
-  return input.noteSections.map((s, index) => ({
+export function toUpdateGeneralConfigDto(input: PatientConfigInput): BackendUpdateGeneralConfigDto {
+  return toUpdateWidgetsDto(input.widgets);
+}
+
+export function toNoteSectionDtosFromList(noteSections: PatientConfigInput["noteSections"]): BackendNoteSectionDto[] {
+  return noteSections.map((s, index) => ({
     key: s.id.trim() || `custom-${index}`,
     title: s.title.trim(),
     kind: s.kind,
@@ -558,6 +566,10 @@ export function toNoteSectionDtos(input: PatientConfigInput): BackendNoteSection
     sortOrder: index,
     custom: s.kind === "custom",
   }));
+}
+
+export function toNoteSectionDtos(input: PatientConfigInput): BackendNoteSectionDto[] {
+  return toNoteSectionDtosFromList(input.noteSections);
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

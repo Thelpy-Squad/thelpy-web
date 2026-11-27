@@ -19,6 +19,7 @@ export function PatientWeekSummary({ visit }: { visit: CalendarVisit }) {
       return { patient, stress, progress };
     },
     [visit.patientId],
+    { pollMs: 15000, revalidateOnFocus: true },
   );
 
   if (loading && !data) {

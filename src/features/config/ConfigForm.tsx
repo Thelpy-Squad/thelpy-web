@@ -46,7 +46,7 @@ export function ConfigForm({ config, onReload }: ConfigFormProps) {
   async function save() {
     setSaving(true);
     try {
-      const savedConfig = await api.config.save(id, { widgets, noteSections: config.noteSections });
+      const savedConfig = await api.config.saveWidgets(id, widgets);
       if (setConfig) setConfig(savedConfig);
       else if (reloadConfig) await reloadConfig();
       show("Zapisano zmiany");

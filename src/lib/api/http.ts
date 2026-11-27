@@ -22,9 +22,12 @@ import {
   toCreateTaskDto,
   toEmotionDto,
   toNoteSectionDtos,
+  toNoteSectionDtosFromList,
   toUpdateGeneralConfigDto,
   toUpdateTaskDto,
+  toUpdateWidgetsDto,
   validateNewPatientInput,
+  validateNoteSectionsInput,
   validatePatientConfigInput,
   type BackendCalendarVisitDto,
   type BackendGeneralConfigDto,
@@ -482,6 +485,29 @@ export function createHttpApi(baseUrl: string): ApiClient {
 
         const generalAfter = await request<BackendGeneralConfigDto>(`/patients/${encodedId}/config`);
         return mapPatientConfig(generalAfter, savedNotes);
+      },
+
+      saveWidgets: async (patientId, widgets) => {
+        const encodedId = encodeURIComponent(patientId);
+        const [savedGeneral, notes] = await Promise.all([
+          request<BackendGeneralConfigDto>(`/patients/${encodedId}/config`, {
+            method: "PUT",
+            body: toUpdateWidgetsDto(widgets),
+          }),
+          request<BackendNoteSectionDto[]>(`/patients/${encodedId}/config/notes`),
+        ]);
+        return mapPatientConfig(savedGeneral, notes);
+      },
+
+      saveNoteSections: async (patientId, noteSections) => {
+        validateNoteSectionsInput(noteSections);
+        const encodedId = encodeURIComponent(patientId);
+        const savedNotes = await request<BackendNoteSectionDto[]>(`/patients/${encodedId}/config/notes`, {
+          method: "PUT",
+          body: toNoteSectionDtosFromList(noteSections),
+        });
+        const general = await request<BackendGeneralConfigDto>(`/patients/${encodedId}/config`);
+        return mapPatientConfig(general, savedNotes);
       },
 
       getEmotions: async (patientId) => {
