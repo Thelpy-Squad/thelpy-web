@@ -55,12 +55,6 @@ export function zoned(date: ISODate, time: string): Date {
   return new Date(new TZDate(y, m - 1, day, hh, mm, 0, TZ).getTime());
 }
 
-/** Same Warsaw calendar day. */
-export function sameLocalDay(a: Date | string, b: Date | string): boolean {
-  return localDate(a) === localDate(b);
-}
-
-/** Whole days from a to b (b - a). */
 export function daysBetween(a: ISODate, b: ISODate): number {
   const [ay, am, ad] = parseISODate(a);
   const [by, bm, bd] = parseISODate(b);

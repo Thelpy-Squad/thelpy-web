@@ -4,6 +4,7 @@ import { useParams, useRouter, useSelectedLayoutSegment } from "next/navigation"
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ScreenError, ScreenLoading } from "@/components/panel/ScreenState";
 import { api } from "../api";
+import { ApiError } from "../api/errors";
 import type { PatientConfig, PatientSummary } from "../api/types";
 import { useApi } from "../hooks/useApi";
 
@@ -21,6 +22,7 @@ const SEGMENT_WIDGET_MAP: Record<string, keyof PatientConfig["widgets"]> = {
   homework: "homework",
   notes: "notes",
   "stress-moments": "stress",
+  mood: "mood",
 };
 export function redirectFor(
     id: string,
@@ -52,12 +54,15 @@ export function PatientProvider({ children }: { children: ReactNode }) {
   const { patientId } = useParams<{ patientId: string }>();
   const segment = useSelectedLayoutSegment();
   const router = useRouter();
-  const { data, error, loading, reload } = useApi(() => api.patients.get(patientId), [patientId]);
+  const { data, error, loading, reload } = useApi(() => api.patients.get(patientId), [patientId], {
+    pollMs: 10000,
+    revalidateOnFocus: true,
+  });
   const {
     data: apiConfig,
     error: configError,
     reload: reloadConfigApi,
-  } = useApi(() => api.config.get(patientId), [patientId]);
+  } = useApi(() => api.config.get(patientId), [patientId], { revalidateOnFocus: true });
 
   const [savedConfig, setSavedConfig] = useState<PatientConfig | null>(null);
 
@@ -68,7 +73,15 @@ export function PatientProvider({ children }: { children: ReactNode }) {
     reloadConfigApi();
   }, [reloadConfigApi]);
 
-  const target = data === undefined || config === null ? null : redirectFor(patientId, segment, data, config);
+  const isNotFound =
+    (configError instanceof ApiError && configError.code === "not_found") ||
+    (error instanceof ApiError && error.code === "not_found");
+
+  const target = isNotFound
+    ? "/patients"
+    : data === undefined || config === null
+      ? null
+      : redirectFor(patientId, segment, data, config);
 
   useEffect(() => {
     if (target) router.replace(target);
@@ -84,8 +97,9 @@ export function PatientProvider({ children }: { children: ReactNode }) {
     [data, config, reloadAll, reloadConfig],
   );
 
+  if (target) return <ScreenLoading />;
   if ((error && !data) || (configError && !config)) return <ScreenError onRetry={reloadAll} />;
-  if ((loading && data === undefined) || (data && config === null) || target || !value) return <ScreenLoading />;
+  if ((loading && data === undefined) || (data && config === null) || !value) return <ScreenLoading />;
   return <PatientContext.Provider value={value}>{children}</PatientContext.Provider>;
 }
 

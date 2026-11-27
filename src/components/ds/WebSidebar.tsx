@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { cx } from "./cx";
 import { Icon } from "./Icon";
-import { Button } from "@/components/ds";
+import { Button } from "./Button";
 import { BrandLogo } from "@/components/panel";
 
 export interface NavItem {
@@ -17,20 +17,18 @@ export interface NavItem {
 export interface WebSidebarProps {
   items?: NavItem[];
   active?: string;
-  therapist?: string;
-  center?: string;
   /** When set, the footer gets a trailing logout icon button ("Wyloguj się"). */
   onLogout?: () => void;
 }
 
 const DEFAULT_ITEMS: NavItem[] = [];
 
-export function WebSidebar({ items = DEFAULT_ITEMS, active, therapist, center, onLogout }: WebSidebarProps) {
+export function WebSidebar({ items = DEFAULT_ITEMS, active, onLogout }: WebSidebarProps) {
   const current = active ?? items[0]?.id;
   return (
     <aside className="th-side">
       <div style={{ display: "flex", alignItems: "center", gap: "2px", justifyContent: "center"}}>
-        <BrandLogo width={80}></BrandLogo>
+        <BrandLogo width={80} />
       </div>
 
       <nav className="th-side-nav">
@@ -61,9 +59,9 @@ export function WebSidebar({ items = DEFAULT_ITEMS, active, therapist, center, o
         })}
       </nav>
       <div className="th-side-foot">
-          <Button variant="filled" type="submit" block onClick={onLogout} size={"small"}>
-            Wyloguj się
-          </Button>
+        <Button variant="filled" type="button" block onClick={onLogout} size={"small"}>
+          Wyloguj się
+        </Button>
       </div>
     </aside>
   );

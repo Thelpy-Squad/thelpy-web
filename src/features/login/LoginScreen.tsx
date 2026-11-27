@@ -1,13 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { Button, Icon } from "@/components/ds";
+import { useState } from "react";
+import { Icon } from "@/components/ds";
 import { BrandLogo, LockCaption } from "@/components/panel";
-import { api } from "@/lib/api";
+import type { GoogleAuthInput } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/AuthProvider";
-
-const ERROR_INPUT_SHADOW = "inset 0 0 0 2px var(--error)";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 /** Only same-origin paths; anything else falls back to the patient list. */
 function safeNext(raw: string | null): string {
@@ -15,25 +14,26 @@ function safeNext(raw: string | null): string {
 }
 
 export function LoginScreen() {
-  const { login } = useSession();
+  const { loginGoogle } = useSession();
   const router = useRouter();
-  const demo = api.auth.demoCredentials();
-  const [email, setEmail] = useState(demo?.email ?? "");
-  const [password, setPassword] = useState(demo?.password ?? "");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function onGoogleSuccess(input: GoogleAuthInput) {
     setSubmitting(true);
-    const r = await login(email, password);
-    if (!r.ok) {
+    setGoogleError(null);
+    try {
+      const r = await loginGoogle(input);
+      if (!r.ok) {
+        setSubmitting(false);
+        setGoogleError("Logowanie przez Google nie powiodło się. Spróbuj ponownie.");
+        return;
+      }
+      router.replace(safeNext(new URLSearchParams(window.location.search).get("next")));
+    } catch {
       setSubmitting(false);
-      setError(true);
-      return;
+      setGoogleError("Wystąpił błąd podczas logowania przez Google.");
     }
-    setError(false);
-    router.replace(safeNext(new URLSearchParams(window.location.search).get("next")));
   }
 
   return (
@@ -71,6 +71,7 @@ export function LoginScreen() {
           Konfiguracja aplikacji pacjenta, zadania domowe i widok sesji, który otwiera się dopiero w dniu spotkania.
         </p>
       </section>
+
       <main
         style={{
           flex: "999 1 560px",
@@ -82,19 +83,25 @@ export function LoginScreen() {
           justifyContent: "center",
         }}
       >
-        <form
-          onSubmit={onSubmit}
-          style={{ width: "100%", maxWidth: "400px", display: "flex", flexDirection: "column", gap: "20px" }}
+        <div
+          style={{
+            width: "100%",
+            maxWidth: "400px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "24px",
+          }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <h1 className="headline" style={{ margin: 0 }}>
               Zaloguj się
             </h1>
             <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
-              Konto zakłada administrator centrum.
+              Dostęp do panelu terapeuty za pomocą konta Google SSO.
             </p>
           </div>
-          {error ? (
+
+          {googleError ? (
             <p
               role="alert"
               className="body-sm"
@@ -111,57 +118,22 @@ export function LoginScreen() {
               }}
             >
               <Icon name="info" size={20} />
-              <span>E-mail albo hasło się nie zgadzają. Sprawdź je i spróbuj jeszcze raz.</span>
+              <span>{googleError}</span>
             </p>
           ) : null}
-          <label className="th-field">
-            <span className="label">E-mail</span>
-            <input
-              className="th-input"
-              type="email"
-              autoComplete="username"
-              required
-              aria-invalid={error ? "true" : undefined}
-              style={error ? { boxShadow: ERROR_INPUT_SHADOW } : undefined}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%" }}>
+            <GoogleSignInButton
+              onSuccess={onGoogleSuccess}
+              onError={(msg) => setGoogleError(msg)}
+              disabled={submitting}
             />
-          </label>
-          <label className="th-field">
-            <span className="label">Hasło</span>
-            <input
-              className="th-input"
-              type="password"
-              autoComplete="current-password"
-              required
-              aria-invalid={error ? "true" : undefined}
-              style={error ? { boxShadow: ERROR_INPUT_SHADOW } : undefined}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          <a
-            href="#przypomnij"
-            className="label"
-            style={{
-              alignSelf: "flex-start",
-              minHeight: "44px",
-              display: "inline-flex",
-              alignItems: "center",
-              color: "var(--primary)",
-            }}
-          >
-            Nie pamiętasz hasła?
-          </a>
-          <Button variant="filled" type="submit" block loading={submitting} style={{ width: "100%" }}>
-            Zaloguj się
-          </Button>
+          </div>
+
           <LockCaption>
-            {error
-              ? "Po 5 nieudanych próbach logowanie zablokuje się na 15 minut."
-              : "Pacjenci są widoczni w panelu tylko pod pseudonimami."}
+            Pacjenci są widoczni w panelu tylko pod pseudonimami.
           </LockCaption>
-        </form>
+        </div>
       </main>
     </div>
   );

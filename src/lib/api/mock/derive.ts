@@ -27,8 +27,9 @@ const HORIZON_DAYS = 84;
 
 /** All occurrences of a patient's schedule, overrides applied, sorted by start. */
 export function generateSessions(db: MockDb, patient: Patient, now: Date): Session[] {
-  const today = localDate(now);
   const { schedule } = patient;
+  if (!schedule) return [];
+  const today = localDate(now);
   let date = patient.therapyStartDate;
   while (weekdayOf(date) !== schedule.weekday) date = addDays(date, 1);
   const step = schedule.frequency === "biweekly" ? 14 : 7;

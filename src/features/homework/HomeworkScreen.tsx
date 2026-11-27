@@ -20,8 +20,13 @@ export function HomeworkScreen() {
   const router = useRouter();
   const { show } = useSnackbar();
   const listHref = `/patients/${id}/homework`;
-  const { data: tasks, error, loading, reload: reloadTasks } = useApi(() => api.homework.list(id), [id]);
-  const { data: progress, reload: reloadProgress } = useApi(() => api.homework.getProgress(id), [id]);
+  const { data: tasks, error, loading, reload: reloadTasks } = useApi(() => api.homework.list(id), [id], {
+    revalidateOnFocus: true,
+  });
+  const { data: progress, reload: reloadProgress } = useApi(() => api.homework.getProgress(id), [id], {
+    pollMs: 15000,
+    revalidateOnFocus: true,
+  });
 
   const reload = () => {
     reloadTasks();

@@ -61,7 +61,7 @@ export function CalendarScreen() {
       api.visits.list(currentMonthKey),
     ]);
     return { patients, visits };
-  }, [currentMonthKey]);
+  }, [currentMonthKey], { pollMs: 30000, revalidateOnFocus: true });
 
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [pickerYear, setPickerYear] = useState(() => currentDate.getFullYear());
@@ -502,7 +502,7 @@ export function CalendarScreen() {
           visits={visits.filter((v) => v.date === localDate(selectedDay))}
           patients={data.patients}
           onClose={() => setSelectedDay(null)}
-          onVisitAdded={() => {
+          onVisitsChange={() => {
             reload();
           }}
         />

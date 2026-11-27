@@ -26,14 +26,16 @@ interface State<T> {
 export function useApi<T>(
   fetcher: () => Promise<T>,
   deps: DependencyList,
-  opts?: { pollMs?: number },
+  opts?: { pollMs?: number; revalidateOnFocus?: boolean },
 ): UseApiResult<T> {
   const depsKey = JSON.stringify(deps);
   const [nonce, setNonce] = useState(0);
   const key = `${depsKey}#${nonce}`;
   const [state, setState] = useState<State<T>>({ key: "", depsKey: "" });
   const fetcherRef = useRef(fetcher);
+  const lastFocusSyncRef = useRef(0);
   const pollMs = opts?.pollMs;
+  const revalidateOnFocus = opts?.revalidateOnFocus ?? false;
 
   useEffect(() => {
     fetcherRef.current = fetcher;
@@ -74,6 +76,32 @@ export function useApi<T>(
       clearInterval(id);
     };
   }, [pollMs, depsKey]);
+
+  useEffect(() => {
+    if (!revalidateOnFocus) return;
+    let cancelled = false;
+    const silentRefetch = () => {
+      if (document.visibilityState === "hidden") return;
+      const nowMs = Date.now();
+      if (nowMs - lastFocusSyncRef.current < 2000) return;
+      lastFocusSyncRef.current = nowMs;
+      fetcherRef.current().then(
+        (data) => {
+          if (!cancelled) setState((prev) => (prev.depsKey === depsKey ? { ...prev, data, error: undefined } : prev));
+        },
+        () => {
+          /* keep the last good data on transient focus errors */
+        },
+      );
+    };
+    window.addEventListener("focus", silentRefetch);
+    document.addEventListener("visibilitychange", silentRefetch);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", silentRefetch);
+      document.removeEventListener("visibilitychange", silentRefetch);
+    };
+  }, [revalidateOnFocus, depsKey]);
 
   const reload = useCallback(() => setNonce((n) => n + 1), []);
 

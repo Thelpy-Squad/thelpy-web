@@ -2,8 +2,8 @@ import { clearSessionCookie, readSessionCookie, writeSessionCookie } from "../..
 import { CUSTOM_SECTION_ICON, DEFAULT_NOTE_SECTIONS, MAX_NOTE_SECTIONS } from "../../catalog/noteSections";
 import { now } from "../../clock";
 import { checkRecurringSeriesConflict, checkSingleVisitConflict } from "../../calendar/conflicts";
-import { addDays, daysBetween, localDate, toISO } from "../../time";
-import { toMinutes, validateVisitTimes } from "../../timeOfDay";
+import { addDays, daysBetween, localDate, toISO, weekdayOf } from "../../time";
+import { formatTime, fromMinutes, parseTime, toMinutes, validateVisitTimes } from "../../timeOfDay";
 import type { ApiClient } from "../client";
 import { ApiError } from "../errors";
 import type {
@@ -29,7 +29,7 @@ import {
   summarize,
   upcomingSessions,
 } from "./derive";
-import { defaultConfig } from "./seed";
+import { defaultConfig, defaultEmotions } from "./seed";
 import { loadDb, saveDb, type MockDb, type RecurringSeries, type SingleVisit } from "./store";
 
 export const MOCK_LATENCY_MS = 150;
@@ -58,7 +58,7 @@ export function newDraft(db: MockDb, at: Date): PatientDraft {
   db.nextAliasNumber = n + 1;
   return {
     id: "d-" + String(n).padStart(2, "0"),
-    alias: "P-" + String(n).padStart(2, "0"),
+    alias: "",
     code: newPairingCode(at),
     defaults: {
       therapyStartDate: firstMondayAfter(at),
@@ -139,6 +139,23 @@ export function createMockApi(): ApiClient {
           writeSessionCookie(token);
           return { ok: true as const, therapist: db.therapist };
         }, true),
+      loginGoogle: (input) =>
+        run((db) => {
+          const token = "mock.google." + randomString("abcdefghijklmnopqrstuvwxyz0123456789", 24);
+          db.authTokens.push(token);
+          db.failedLogins = 0;
+          writeSessionCookie(token);
+
+          const existing = db.therapist;
+          db.therapist = {
+            ...existing,
+            email: input.email.trim(),
+            firstName: input.name.trim() || existing.firstName,
+            lastName: input.surname.trim() || existing.lastName,
+            name: `${input.name.trim()} ${input.surname.trim()}`.trim() || existing.name,
+          };
+          return { ok: true as const, therapist: db.therapist };
+        }, true),
       logout: () =>
         run((db) => {
           const token = readSessionCookie();
@@ -150,6 +167,26 @@ export function createMockApi(): ApiClient {
           const token = readSessionCookie();
           return token && db.authTokens.includes(token) ? db.therapist : null;
         }),
+      updateProfile: (input) =>
+        run((db) => {
+          const firstName = input.firstName.trim();
+          const lastName = input.lastName.trim();
+          const title = input.title?.trim() || "";
+          const center = input.center !== undefined ? input.center.trim() : db.therapist.center;
+          const nameParts = [title, firstName, lastName]
+            .filter((x) => Boolean(x && x.trim() && x.trim().toLowerCase() !== "brak"))
+            .join(" ")
+            .trim();
+          db.therapist = {
+            ...db.therapist,
+            firstName,
+            lastName,
+            title,
+            name: nameParts || db.therapist.name,
+            center,
+          };
+          return db.therapist;
+        }, true),
       demoCredentials: () => ({ email: "m.wisniewska@centrum-spokoj.pl", password: "hasło-przykładowe" }),
     },
 
@@ -169,25 +206,72 @@ export function createMockApi(): ApiClient {
       create: (input) =>
         run((db, at) => {
           const draft = db.draft;
-          if (!draft || draft.id !== input.draftId) throw new ApiError("conflict", "draft is gone");
+          if (!draft || draft.id !== input.draftId) {
+            throw new ApiError("conflict", "Sesja tworzenia pacjenta wygasła. Odśwież stronę.");
+          }
           if (!DATE_RE.test(input.therapyStartDate)) throw new ApiError("validation", "therapyStartDate");
-          validateSchedule(input.schedule);
-          const alias = input.alias.trim() || draft.alias;
+          const alias = input.alias.trim() || draft.alias.trim();
+          if (!alias) throw new ApiError("validation", "alias");
           const id = alias.toLowerCase().replace(/\s+/g, "-");
-          if (db.patients.some((p) => p.id === id)) throw new ApiError("conflict", "alias taken");
+          if (db.patients.some((p) => p.id === id)) {
+            throw new ApiError("conflict", `Pacjent o pseudonimie „${alias}” już istnieje.`);
+          }
+
+          db.singleVisits ??= [];
+          db.recurringSeries ??= [];
+          const createdAt = toISO(at);
+
+          if (input.schedule) {
+            validateSchedule(input.schedule);
+            const startTime = parseTime(input.schedule.time);
+            if (!startTime) throw new ApiError("validation", "time");
+            const endMin = toMinutes(startTime) + input.schedule.lengthMinutes;
+            const endTime = endMin >= 1440 ? { hour: 23, minute: 59 } : fromMinutes(endMin);
+
+            let firstSessionDate = input.therapyStartDate;
+            while (weekdayOf(firstSessionDate) !== input.schedule.weekday) {
+              firstSessionDate = addDays(firstSessionDate, 1);
+            }
+            const everyWeeks: 1 | 2 = input.schedule.frequency === "biweekly" ? 2 : 1;
+
+            const conflict = checkRecurringSeriesConflict(db, {
+              startDate: firstSessionDate,
+              everyWeeks,
+              startTime,
+              endTime,
+            });
+            if (conflict) {
+              throw new ApiError("conflict", conflict.message);
+            }
+
+            db.recurringSeries.push({
+              id: `s-${id}`,
+              patientId: id,
+              patientAlias: alias,
+              startDate: firstSessionDate,
+              startTime,
+              endTime,
+              everyWeeks,
+              overrides: {},
+              createdAt,
+            });
+          }
+
           const patient = {
             id,
             alias,
             status: "pending" as const,
-            createdAt: toISO(at),
+            createdAt,
             therapyStartDate: input.therapyStartDate,
-            schedule: { ...input.schedule },
+            schedule: input.schedule ? { ...input.schedule } : null,
             appLinkedAt: null,
             endedAt: null,
           };
           db.patients.push(patient);
           db.pairing[id] = { ...draft.code };
-          db.configs[id] = defaultConfig(id, toISO(at));
+          db.configs[id] = defaultConfig(id, createdAt);
+          db.emotions ??= {};
+          db.emotions[id] = defaultEmotions(id);
           db.draft = null;
           return patient;
         }, true),
@@ -199,6 +283,21 @@ export function createMockApi(): ApiClient {
           db.moments = db.moments.filter((m) => m.patientId !== patientId);
           db.completions = db.completions.filter((c) => c.patientId !== patientId);
           db.sharedNotes = db.sharedNotes.filter((n) => n.patientId !== patientId);
+        }, true),
+      delete: (patientId) =>
+        run((db) => {
+          findPatient(db, patientId);
+          db.patients = db.patients.filter((p) => p.id !== patientId);
+          delete db.configs[patientId];
+          if (db.emotions) delete db.emotions[patientId];
+          delete db.pairing[patientId];
+          db.tasks = db.tasks.filter((t) => t.patientId !== patientId);
+          db.completions = db.completions.filter((c) => c.patientId !== patientId);
+          db.moments = db.moments.filter((m) => m.patientId !== patientId);
+          db.sharedNotes = db.sharedNotes.filter((n) => n.patientId !== patientId);
+          db.singleVisits = (db.singleVisits ?? []).filter((v) => v.patientId !== patientId);
+          db.recurringSeries = (db.recurringSeries ?? []).filter((s) => s.patientId !== patientId);
+          if (db.overrides) delete db.overrides[patientId];
         }, true),
     },
 
@@ -240,6 +339,49 @@ export function createMockApi(): ApiClient {
             updatedAt: toISO(at),
           };
           return db.configs[patientId];
+        }, true),
+      saveWidgets: (patientId, widgets) =>
+        run((db, at) => {
+          findPatient(db, patientId);
+          const current = db.configs[patientId] ?? defaultConfig(patientId, toISO(at));
+          db.configs[patientId] = {
+            ...current,
+            widgets: { ...widgets },
+            updatedAt: toISO(at),
+          };
+          return db.configs[patientId];
+        }, true),
+      saveNoteSections: (patientId, noteSections) =>
+        run((db, at) => {
+          findPatient(db, patientId);
+          const current = db.configs[patientId] ?? defaultConfig(patientId, toISO(at));
+          const nextInput: PatientConfigInput = { widgets: current.widgets, noteSections };
+          validateConfig(nextInput);
+          db.configs[patientId] = {
+            ...current,
+            noteSections: noteSections.map((s) => ({
+              id: s.id,
+              title: s.title.trim(),
+              kind: s.kind,
+              icon: s.kind === "custom" ? s.icon || CUSTOM_SECTION_ICON : s.icon,
+            })),
+            updatedAt: toISO(at),
+          };
+          return db.configs[patientId];
+        }, true),
+      getEmotions: (patientId) =>
+        run((db) => {
+          findPatient(db, patientId);
+          db.emotions ??= {};
+          db.emotions[patientId] ??= defaultEmotions(patientId);
+          return db.emotions[patientId];
+        }),
+      saveEmotions: (patientId, emotions) =>
+        run((db) => {
+          findPatient(db, patientId);
+          db.emotions ??= {};
+          db.emotions[patientId] = structuredClone(emotions);
+          return db.emotions[patientId];
         }, true),
     },
 
@@ -424,6 +566,14 @@ export function createMockApi(): ApiClient {
               createdAt,
             };
             db.recurringSeries.push(series);
+            if (!p.schedule && (repeatWeeks === 1 || repeatWeeks === 2)) {
+              p.schedule = {
+                weekday: weekdayOf(input.date),
+                time: formatTime(input.startTime),
+                frequency: repeatWeeks === 2 ? "biweekly" : "weekly",
+                lengthMinutes: Math.max(15, toMinutes(input.endTime) - toMinutes(input.startTime)),
+              };
+            }
 
             return {
               id: `${series.id}:${input.date}`,
@@ -565,6 +715,10 @@ export function createMockApi(): ApiClient {
               originalDate: occurrenceDate,
               cancelled: true,
             };
+            db.overrides[series.patientId] = [
+              ...(db.overrides[series.patientId] ?? []).filter((o) => o.originalDate !== occurrenceDate),
+              { originalDate: occurrenceDate, cancelled: true },
+            ];
           } else {
             const idx = db.singleVisits.findIndex((v) => v.id === visitId);
             if (idx === -1) throw new ApiError("not_found", "visit " + visitId);
@@ -575,7 +729,15 @@ export function createMockApi(): ApiClient {
       deleteSeries: (seriesId: string) =>
         run((db) => {
           db.recurringSeries ??= [];
+          const removed = db.recurringSeries.find((s) => s.id === seriesId);
           db.recurringSeries = db.recurringSeries.filter((s) => s.id !== seriesId);
+          if (removed) {
+            const stillHasSeries = db.recurringSeries.some((s) => s.patientId === removed.patientId);
+            if (!stillHasSeries) {
+              const p = db.patients.find((x) => x.id === removed.patientId);
+              if (p) p.schedule = null;
+            }
+          }
         }, true),
     },
   };

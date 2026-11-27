@@ -19,7 +19,10 @@ import { usePatient } from "@/lib/patient/PatientProvider";
 export function StressMomentsScreen() {
   const { patient } = usePatient();
   const id = patient.patient.id;
-  const { data: view, error, loading, reload } = useApi(() => api.stress.getView(id), [id], { pollMs: 30000 });
+  const { data: view, error, loading, reload } = useApi(() => api.stress.getView(id), [id], {
+    pollMs: 30000,
+    revalidateOnFocus: true,
+  });
 
   if (loading && !view) return <ScreenLoading />;
   if (error || !view) return <ScreenError onRetry={reload} />;

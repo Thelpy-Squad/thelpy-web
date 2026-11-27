@@ -16,7 +16,7 @@ export interface DayVisitsDialogProps {
   visits: CalendarVisit[];
   patients: PatientSummary[];
   onClose: () => void;
-  onVisitAdded: () => void;
+  onVisitsChange: () => void;
 }
 
 export function DayVisitsDialog({
@@ -24,7 +24,7 @@ export function DayVisitsDialog({
   visits,
   patients,
   onClose,
-  onVisitAdded,
+  onVisitsChange,
 }: DayVisitsDialogProps) {
   const dateStr = localDate(date);
   const formattedDate = `${dayMonth(dateStr)} ${date.getFullYear()}`;
@@ -96,7 +96,7 @@ export function DayVisitsDialog({
       }
       setConfirmDeleteVisit(null);
       setRecordedHeight(null);
-      onVisitAdded();
+      onVisitsChange();
     } catch {
       setErrorMessage("Nie udało się usunąć wizyty. Spróbuj ponownie.");
     } finally {
@@ -113,7 +113,7 @@ export function DayVisitsDialog({
       resetForm();
       setConfirmDeleteVisit(null);
       setRecordedHeight(null);
-      onVisitAdded();
+      onVisitsChange();
     } catch {
       setErrorMessage("Nie udało się usunąć serii wizyt. Spróbuj ponownie.");
     } finally {
@@ -190,7 +190,7 @@ export function DayVisitsDialog({
           repeatEveryWeeks: repeatWeeks > 0 ? repeatWeeks : undefined,
         });
       }
-      onVisitAdded();
+      onVisitsChange();
       if (editingVisitId && visitDate !== dateStr) {
         onClose();
       } else {

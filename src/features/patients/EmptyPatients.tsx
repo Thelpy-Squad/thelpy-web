@@ -9,14 +9,11 @@ export function EmptyPatients() {
     <>
       <section
         style={{
-          flexGrow: 1,
+          flex: 1,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           padding: "48px 24px",
-          borderRadius: "24px",
-          background: "var(--surface)",
-          boxShadow: "inset 0 0 0 1px var(--outline)",
         }}
       >
         <div

@@ -3,8 +3,8 @@
 import { useState, type FormEvent } from "react";
 import type { WeekdayShort } from "@/lib/api/types";
 import { Button } from "./Button";
+import { Chip } from "./Chip";
 import { cx } from "./cx";
-import { EmotionChip } from "./EmotionChip";
 
 const WEEKDAYS: WeekdayShort[] = ["pn", "wt", "śr", "cz", "pt", "sb", "nd"];
 
@@ -110,7 +110,7 @@ export function TaskEditor({ defaultValue, onSubmit, onCancel, submitting }: Tas
           <span className="label">Dni</span>
           <div className="th-days">
             {WEEKDAYS.map((d) => (
-              <EmotionChip key={d} label={d} selected={days.indexOf(d) >= 0} onClick={() => toggleDay(d)} />
+              <Chip key={d} label={d} selected={days.indexOf(d) >= 0} onClick={() => toggleDay(d)} />
             ))}
           </div>
         </div>

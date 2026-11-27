@@ -41,8 +41,8 @@ eq("formatPatientsSubtitle(0)", f.formatPatientsSubtitle(NOW, []), "Czwartek, 16
 eq("list order", items.map((i) => i.patient.alias), ["P-27", "P-31", "P-12", "P-08"]);
 eq("formatTodayCardTitle", f.formatTodayCardTitle(p27), "Dziś o 17:00 sesja z P-27");
 eq("toPatientTableRows", f.toPatientTableRows(items, NOW), [
-  { alias: "P-27", nextSession: "Dziś, 17:00", status: "active", sessionToday: true, href: "/patients/p-27/config" },
-  { alias: "P-31", nextSession: "Pt 17.10, 12:00", status: "active", unlocks: "pt 17.10", href: "/patients/p-31/config" },
+  { alias: "P-27", nextSession: "Dziś, 17:00", status: "active", sessionToday: true, href: "/patients/p-27" },
+  { alias: "P-31", nextSession: "Pt 17.10, 12:00", status: "active", unlocks: "pt 17.10", href: "/patients/p-31" },
   { alias: "P-12", nextSession: "Czeka na połączenie aplikacji", status: "pending", href: "/patients/p-12/connection" },
   { alias: "P-08", nextSession: "—", status: "ended" },
 ]);
@@ -78,16 +78,16 @@ eq(
   f.formatPatientSubtitle(P("p-27")),
   "W terapii od 3 października · sesje w czwartki o 17:00 · aplikacja połączona",
 );
-const bi = { ...P("p-27"), schedule: { ...P("p-27").schedule, frequency: "biweekly" as const } };
+const bi = { ...P("p-27"), schedule: { ...P("p-27").schedule!, frequency: "biweekly" as const } };
 eq(
   "formatPatientSubtitle(biweekly)",
   f.formatPatientSubtitle(bi),
   "W terapii od 3 października · sesje co 2 tygodnie w czwartki o 17:00 · aplikacja połączona",
 );
-const tue = { ...P("p-27"), schedule: { ...P("p-27").schedule, weekday: 2 as const } };
+const tue = { ...P("p-27"), schedule: { ...P("p-27").schedule!, weekday: 2 as const } };
 eq("formatPatientSubtitle(tue)", f.formatPatientSubtitle(tue).split(" · ")[1], "sesje we wtorki o 17:00");
-eq("formatScheduleTag", f.formatScheduleTag(P("p-27").schedule), "Czwartki, 17:00, co tydzień");
-eq("formatScheduleTag(biweekly)", f.formatScheduleTag(bi.schedule), "Czwartki, 17:00, co 2 tygodnie");
+eq("formatScheduleTag", f.formatScheduleTag(P("p-27").schedule!), "Czwartki, 17:00, co tydzień");
+eq("formatScheduleTag(biweekly)", f.formatScheduleTag(bi.schedule!), "Czwartki, 17:00, co 2 tygodnie");
 eq("toSessionRows", f.toSessionRows(upcomingSessions(db, P("p-27"), NOW).slice(0, 3)), [
   { id: "p-27:2025-10-16", icon: "event", title: "Czwartek 16.10, 17:00", caption: "Widok sesji otworzy się tego dnia" },
   { id: "p-27:2025-10-23", icon: "event", title: "Czwartek 23.10, 17:00", caption: null },

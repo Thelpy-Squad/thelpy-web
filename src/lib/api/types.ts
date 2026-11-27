@@ -12,7 +12,25 @@ export interface Therapist {
   name: string;
   center: string;
   email: string;
+  firstName?: string;
+  lastName?: string;
+  title?: string;
 }
+
+export interface UpdateTherapistInput {
+  firstName: string;
+  lastName: string;
+  title?: string;
+  center?: string;
+}
+
+export interface GoogleAuthInput {
+  googleId: string;
+  email: string;
+  name: string;
+  surname: string;
+}
+
 export type LoginResult = { ok: true; therapist: Therapist } | { ok: false; error: "invalid_credentials" };
 
 export interface ScheduleRule {
@@ -27,7 +45,7 @@ export interface Patient {
   status: PatientStatus;
   createdAt: ISODateTime;
   therapyStartDate: ISODate;
-  schedule: ScheduleRule;
+  schedule: ScheduleRule | null;
   appLinkedAt: ISODateTime | null;
   endedAt: ISODateTime | null;
 }
@@ -61,7 +79,7 @@ export interface NewPatientInput {
   draftId: string;
   alias: string;
   therapyStartDate: ISODate;
-  schedule: ScheduleRule;
+  schedule?: ScheduleRule | null;
 }
 
 export type ToggleableWidgetId = "stress" | "mood" | "homework" | "notes";
@@ -81,6 +99,16 @@ export interface PatientConfig {
 export interface PatientConfigInput {
   widgets: Record<ToggleableWidgetId, boolean>;
   noteSections: NoteSectionConfig[];
+}
+
+export type EmotionValence = "positive" | "negative";
+
+export interface PatientEmotion {
+  id: string;
+  key: string;
+  name: string;
+  valence: EmotionValence;
+  sortOrder?: number;
 }
 
 export interface HomeworkTask {

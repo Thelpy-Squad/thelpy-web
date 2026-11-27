@@ -1,5 +1,6 @@
 "use client";
 
+import { Switch } from "@/components/ds";
 import { FREQUENCY_OPTIONS, WEEKDAY_OPTIONS } from "@/lib/catalog/schedule";
 import type { ScheduleRule, Weekday } from "@/lib/api/types";
 
@@ -11,16 +12,21 @@ export interface PatientDataValue {
   frequency: ScheduleRule["frequency"];
 }
 
-/** Card A „Dane w panelu": pseudonym (editable), start date and the fixed session time. */
+export interface PatientDataCardProps {
+  value: PatientDataValue;
+  onChange?: (next: PatientDataValue) => void;
+  readOnly: boolean;
+  scheduleEnabled?: boolean;
+  onScheduleEnabledChange?: (enabled: boolean) => void;
+}
+
 export function PatientDataCard({
   value,
   onChange,
   readOnly,
-}: {
-  value: PatientDataValue;
-  onChange?: (next: PatientDataValue) => void;
-  readOnly: boolean;
-}) {
+  scheduleEnabled = true,
+  onScheduleEnabledChange,
+}: PatientDataCardProps) {
   const set = (patch: Partial<PatientDataValue>) => onChange?.({ ...value, ...patch });
 
   return (
@@ -39,10 +45,10 @@ export function PatientDataCard({
           value={value.alias}
           readOnly={readOnly}
           onChange={(e) => set({ alias: e.target.value })}
-          placeholder="np. P-41"
+          placeholder="np. Imię, Inicjały"
         />
         <span className="caption" style={{ color: "var(--text-secondary)" }}>
-          Pseudonim pacjenta. Nie podawaj pełnych danych osobowych ani inicjałów.
+          Pseudonim pacjenta. Nie używaj pełnych danych osobowych.
         </span>
       </label>
       <label className="th-field">
@@ -56,62 +62,81 @@ export function PatientDataCard({
         />
       </label>
       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-        <span className="label">Stały termin sesji</span>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-          <label className="th-field" style={{ flex: "1 1 160px" }}>
-            <span className="caption" style={{ color: "var(--text-secondary)" }}>
-              Dzień tygodnia
-            </span>
-            <select
-              className="th-input"
-              value={String(value.weekday)}
-              aria-readonly={readOnly ? "true" : undefined}
-              onChange={(e) => {
-                if (!readOnly) set({ weekday: Number(e.target.value) as Weekday });
-              }}
-            >
-              {WEEKDAY_OPTIONS.map((o) => (
-                <option key={o.value} value={String(o.value)}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="th-field" style={{ flex: "1 1 120px" }}>
-            <span className="caption" style={{ color: "var(--text-secondary)" }}>
-              Godzina
-            </span>
-            <input
-              className="th-input"
-              type="time"
-              value={value.time}
-              readOnly={readOnly}
-              onChange={(e) => set({ time: e.target.value })}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
+          <span className="label">Stały termin sesji</span>
+          {!readOnly && onScheduleEnabledChange ? (
+            <Switch
+              checked={scheduleEnabled}
+              onClick={() => onScheduleEnabledChange(!scheduleEnabled)}
+              label="Stały termin sesji"
             />
-          </label>
-          <label className="th-field" style={{ flex: "1 1 140px" }}>
-            <span className="caption" style={{ color: "var(--text-secondary)" }}>
-              Co ile
-            </span>
-            <select
-              className="th-input"
-              value={value.frequency}
-              aria-readonly={readOnly ? "true" : undefined}
-              onChange={(e) => {
-                if (!readOnly) set({ frequency: e.target.value as ScheduleRule["frequency"] });
-              }}
-            >
-              {FREQUENCY_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          ) : null}
         </div>
-        <span className="caption" style={{ color: "var(--text-secondary)" }}>
-          Na tej podstawie widok sesji otwiera się w dniu spotkania. Pojedyncze terminy zmienisz później w konfiguracji.
-        </span>
+        {scheduleEnabled ? (
+          <>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
+              <label className="th-field" style={{ flex: "1 1 160px" }}>
+                <span className="caption" style={{ color: "var(--text-secondary)" }}>
+                  Dzień tygodnia
+                </span>
+                <select
+                  className="th-input"
+                  value={String(value.weekday)}
+                  aria-readonly={readOnly ? "true" : undefined}
+                  onChange={(e) => {
+                    if (!readOnly) set({ weekday: Number(e.target.value) as Weekday });
+                  }}
+                >
+                  {WEEKDAY_OPTIONS.map((o) => (
+                    <option key={o.value} value={String(o.value)}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="th-field" style={{ flex: "1 1 120px" }}>
+                <span className="caption" style={{ color: "var(--text-secondary)" }}>
+                  Godzina
+                </span>
+                <input
+                  className="th-input"
+                  type="time"
+                  value={value.time}
+                  readOnly={readOnly}
+                  onChange={(e) => set({ time: e.target.value })}
+                />
+              </label>
+              <label className="th-field" style={{ flex: "1 1 140px" }}>
+                <span className="caption" style={{ color: "var(--text-secondary)" }}>
+                  Co ile
+                </span>
+                <select
+                  className="th-input"
+                  value={value.frequency}
+                  aria-readonly={readOnly ? "true" : undefined}
+                  onChange={(e) => {
+                    if (!readOnly) set({ frequency: e.target.value as ScheduleRule["frequency"] });
+                  }}
+                >
+                  {FREQUENCY_OPTIONS.map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <span className="caption" style={{ color: "var(--text-secondary)" }}>
+              Na tej podstawie planowane są regularne wizyty w kalendarzu.
+            </span>
+          </>
+        ) : (
+          <span className="caption" style={{ color: "var(--text-secondary)" }}>
+            {readOnly
+              ? "Brak ustalonego stałego terminu sesji."
+              : "Pacjent zostanie dodany bez stałego terminu sesji i bez wizyt w kalendarzu."}
+          </span>
+        )}
       </div>
     </section>
   );

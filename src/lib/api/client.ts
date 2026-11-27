@@ -6,17 +6,21 @@ import type {
   HomeworkTaskInput,
   LoginResult,
   NewPatientInput,
+  NoteSectionConfig,
   PairingCode,
   Patient,
   PatientConfig,
   PatientConfigInput,
   PatientDraft,
+  PatientEmotion,
   PatientSummary,
   Session,
   SessionView,
   StressView,
   TaskProgressRow,
   Therapist,
+  UpdateTherapistInput,
+  GoogleAuthInput,
 } from "./types";
 
 /** The only way screens talk to data. Mock now (localStorage), HTTP later. Plan section 4.2. */
@@ -24,8 +28,10 @@ export interface ApiClient {
   auth: {
     /** Sets the session cookie on success. */
     login(email: string, password: string): Promise<LoginResult>;
+    loginGoogle(input: GoogleAuthInput): Promise<LoginResult>;
     logout(): Promise<void>;
     me(): Promise<Therapist | null>;
+    updateProfile(input: UpdateTherapistInput): Promise<Therapist>;
     /** Mock: the T01 sample pair; http: null. Synchronous. */
     demoCredentials(): { email: string; password: string } | null;
   };
@@ -39,6 +45,7 @@ export interface ApiClient {
     create(input: NewPatientInput): Promise<Patient>;
     /** Status 'ended', endedAt now; deletes the patient's moments and completions. */
     endTherapy(patientId: string): Promise<void>;
+    delete(patientId: string): Promise<void>;
   };
   pairing: {
     get(patientId: string): Promise<PairingCode | null>;
@@ -49,6 +56,10 @@ export interface ApiClient {
     get(patientId: string): Promise<PatientConfig>;
     /** Validation: at most 6 sections, the 3 defaults kept. */
     save(patientId: string, input: PatientConfigInput): Promise<PatientConfig>;
+    saveWidgets(patientId: string, widgets: PatientConfig["widgets"]): Promise<PatientConfig>;
+    saveNoteSections(patientId: string, noteSections: NoteSectionConfig[]): Promise<PatientConfig>;
+    getEmotions(patientId: string): Promise<PatientEmotion[]>;
+    saveEmotions(patientId: string, emotions: PatientEmotion[]): Promise<PatientEmotion[]>;
   };
   sessions: {
     /** Non-cancelled, local date >= today, ascending. */

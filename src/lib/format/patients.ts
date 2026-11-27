@@ -58,7 +58,7 @@ export function toPatientTableRows(items: PatientSummary[], now: Date): PatientR
         alias: patient.alias,
         nextSession: "—",
         status: patient.status,
-        ...(patient.status === "active" ? { href: `${base}/config` } : {}),
+        ...(patient.status === "active" ? { href: base } : {}),
       };
     }
     const date = dateOf(nextSession.startsAt);
@@ -68,7 +68,7 @@ export function toPatientTableRows(items: PatientSummary[], now: Date): PatientR
         nextSession: `Dziś, ${hm(nextSession.startsAt)}`,
         status: "active",
         sessionToday: true,
-        href: `${base}/config`,
+        href: base,
       };
     }
     const short = WEEKDAY_SHORT[wdIndex(date)];
@@ -77,7 +77,7 @@ export function toPatientTableRows(items: PatientSummary[], now: Date): PatientR
       nextSession: `${capitalize(short)} ${ddmm(date)}, ${hm(nextSession.startsAt)}`,
       status: "active",
       unlocks: `${short} ${ddmm(date)}`,
-      href: `${base}/config`,
+      href: base,
     };
   });
 }
@@ -87,7 +87,8 @@ export function formatSavedSubtitle(patient: Patient): string {
   return `Zapisano ${dayMonth(dateOf(patient.createdAt))} · czeka na połączenie aplikacji`;
 }
 
-function scheduleClause(rule: ScheduleRule): string {
+function scheduleClause(rule: ScheduleRule | null): string {
+  if (!rule) return "brak stałego terminu sesji";
   const i = wdIndexOfRule(rule.weekday);
   const every = rule.frequency === "biweekly" ? "co 2 tygodnie " : "";
   return `sesje ${every}${prepositionW(i)} ${WEEKDAY_PLURAL[i]} o ${hmFromString(rule.time)}`;

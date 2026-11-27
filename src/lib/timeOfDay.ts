@@ -50,10 +50,6 @@ export function fromMinutes(totalMinutes: number): TimeOfDay {
   };
 }
 
-export function isBefore(a: TimeOfDay, b: TimeOfDay): boolean {
-  return toMinutes(a) < toMinutes(b);
-}
-
 export function timesOverlap(
   startA: TimeOfDay,
   endA: TimeOfDay,
