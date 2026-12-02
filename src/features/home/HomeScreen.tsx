@@ -80,10 +80,13 @@ export function HomeScreen() {
           <PatientWeekSummary key={activeVisit.id} visit={activeVisit} />
         ) : (
           <section
+            className="t-card"
             aria-label="Brak wizyt"
             style={{
               width: "100%",
               minWidth: 0,
+              minHeight: "420px",
+              height: "100%",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",

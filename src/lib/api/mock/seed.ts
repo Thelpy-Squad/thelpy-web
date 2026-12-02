@@ -1,4 +1,4 @@
-import { DEFAULT_NOTE_SECTIONS } from "../../catalog/noteSections";
+import { CUSTOM_SECTION_ICON, DEFAULT_NOTE_SECTIONS } from "../../catalog/noteSections";
 import { parseInstant, toISO } from "../../time";
 import type { HomeworkTask, PatientConfig, PatientEmotion, Therapist } from "../types";
 import type { MockCompletion, MockDb, MockMoment } from "./store";
@@ -156,7 +156,7 @@ export function defaultSeed(): MockDb {
       ...defaultConfig("p-27", cfgAt),
       noteSections: [
         ...DEFAULT_NOTE_SECTIONS.map((s) => ({ ...s })),
-        { id: "s-air", title: "Jak poszło ćwiczenie oddechu", kind: "custom", icon: "air" },
+        { id: "s-air", title: "Jak poszło ćwiczenie oddechu", kind: "custom", icon: CUSTOM_SECTION_ICON },
       ],
     },
     "p-31": defaultConfig("p-31", cfgAt),

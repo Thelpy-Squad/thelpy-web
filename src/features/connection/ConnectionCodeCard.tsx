@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { Banner, Button, Icon } from "@/components/ds";
 import { Pill, QrCode, useSnackbar } from "@/components/panel";
 import { now } from "@/lib/clock";
@@ -14,20 +15,100 @@ import {
 } from "@/lib/format";
 import { useMinuteTick } from "./useMinuteTick";
 
-/** Card B "Kod połączenia": QR, the six-character code and the pairing actions (active or expired). */
+/** Card B "Kod połączenia": QR, the six-character code and the pairing actions (active, expired, or unissued). */
 export function ConnectionCodeCard({
   code,
   onRegenerate,
   regenerating,
+  showRegenerate = false,
+  style,
 }: {
-  code: PairingCode;
+  code: PairingCode | null;
   onRegenerate?: () => void;
   regenerating?: boolean;
+  showRegenerate?: boolean;
+  style?: CSSProperties;
 }) {
   const { show } = useSnackbar();
   // Re-render each minute and read the clock again, so the pill and the expired state switch on their own.
   useMinuteTick();
   const current = now();
+
+  if (!code) {
+    return (
+      <section
+        className="t-card"
+        aria-label="Kod połączenia"
+        style={{ flex: "1 1 420px", display: "flex", flexDirection: "column", gap: "20px", ...style }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            gap: "12px",
+            alignItems: "center",
+            flexWrap: "wrap",
+          }}
+        >
+          <h2 className="title" style={{ margin: 0 }}>
+            Kod połączenia
+          </h2>
+          <Pill tone="primary" icon="check_circle">
+            Aplikacja połączona
+          </Pill>
+        </div>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "center", flex: 1 }}>
+          <div
+            style={{
+              position: "relative",
+              padding: "12px",
+              borderRadius: "12px",
+              background: "#ffffff",
+              boxShadow: "inset 0 0 0 1px var(--outline)",
+            }}
+          >
+            <div
+              aria-hidden="true"
+              style={{
+                position: "absolute",
+                inset: 0,
+                borderRadius: "12px",
+                background: "color-mix(in srgb, var(--background) 82%, transparent)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--text-secondary)",
+              }}
+            >
+              <Icon name="qr_code_2" size={48} />
+            </div>
+            <QrCode value="THELPY" label="Brak aktywnego kodu QR" />
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px", minWidth: 0 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "4px", maxWidth: "380px" }}>
+              <p className="title-sm" style={{ margin: 0 }}>
+                Brak aktywnego kodu połączenia
+              </p>
+              <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
+                Aplikacja pacjenta jest już połączona. Jeśli pacjent zmienił telefon lub chce połączyć nowe urządzenie,
+                wygeneruj nowy kod QR.
+              </p>
+            </div>
+            {onRegenerate ? (
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <Button variant="filled" icon="refresh" loading={regenerating} onClick={onRegenerate}>
+                  Wygeneruj nowy kod
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const expired = isCodeExpired(code, current);
   const chars = codeChars(code.code);
   const codeText = formatCode(code.code);
@@ -61,7 +142,7 @@ export function ConnectionCodeCard({
     <section
       className="t-card"
       aria-label="Kod połączenia"
-      style={{ flex: "1 1 420px", display: "flex", flexDirection: "column", gap: "20px" }}
+      style={{ flex: "1 1 420px", display: "flex", flexDirection: "column", gap: "20px", ...style }}
     >
       <div
         style={{
@@ -155,13 +236,18 @@ export function ConnectionCodeCard({
                 <Button variant="text" icon="content_copy" onClick={copy}>
                   Kopiuj kod
                 </Button>
+                {showRegenerate && onRegenerate ? (
+                  <Button variant="tonal" icon="refresh" loading={regenerating} onClick={onRegenerate}>
+                    Wygeneruj ponownie
+                  </Button>
+                ) : null}
               </div>
             </>
           )}
         </div>
       </div>
 
-      {expired ? (
+      {expired && !showRegenerate ? (
         <Banner tone="neutral" title="Pacjent jest już zapisany">
           Na liście widnieje jako „Czeka na połączenie”. Nowy kod możesz wygenerować w każdej chwili, także na sesji.
         </Banner>

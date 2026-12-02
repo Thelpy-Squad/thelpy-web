@@ -445,8 +445,8 @@ export function createHttpApi(baseUrl: string): ApiClient {
 
       regenerate: async (patientId) => {
         const patient = await request<BackendPatientResponseDto>(`/patients/${encodeURIComponent(patientId)}`);
-        if (patient.status !== "PENDING") {
-          throw new ApiError("conflict", "patient already linked");
+        if (patient.status === "ENDED") {
+          throw new ApiError("conflict", "therapy ended");
         }
         const dto = await request<BackendPatientDraftDto>(`/patients/${encodeURIComponent(patientId)}/pairing`, {
           method: "POST",
