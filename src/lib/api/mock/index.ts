@@ -1,5 +1,5 @@
 import { clearSessionCookie, readSessionCookie, writeSessionCookie } from "../../auth/cookie";
-import { CUSTOM_SECTION_ICON, DEFAULT_NOTE_SECTIONS, MAX_NOTE_SECTIONS } from "../../catalog/noteSections";
+import { CUSTOM_SECTION_ICON, MAX_NOTE_SECTIONS } from "../../catalog/noteSections";
 import { now } from "../../clock";
 import { checkRecurringSeriesConflict, checkSingleVisitConflict } from "../../calendar/conflicts";
 import { addDays, daysBetween, localDate, toISO, weekdayOf } from "../../time";
@@ -113,10 +113,6 @@ function normalizeTask(input: HomeworkTaskInput): HomeworkTaskInput {
 
 function validateConfig(input: PatientConfigInput) {
   if (input.noteSections.length > MAX_NOTE_SECTIONS) throw new ApiError("validation", "too many sections");
-  for (const d of DEFAULT_NOTE_SECTIONS) {
-    if (!input.noteSections.some((s) => s.id === d.id && s.kind === "default"))
-      throw new ApiError("validation", "default section removed");
-  }
   for (const s of input.noteSections) {
     if (!s.title.trim()) throw new ApiError("validation", "empty section title");
   }
@@ -310,7 +306,7 @@ export function createMockApi(): ApiClient {
       regenerate: (patientId) =>
         run((db, at) => {
           const p = findPatient(db, patientId);
-          if (p.status !== "pending") throw new ApiError("conflict", "patient already linked");
+          if (p.status === "ended") throw new ApiError("conflict", "therapy ended");
           db.pairing[patientId] = newPairingCode(at);
           return db.pairing[patientId];
         }, true),
@@ -334,7 +330,7 @@ export function createMockApi(): ApiClient {
               id: s.id,
               title: s.title.trim(),
               kind: s.kind,
-              icon: s.kind === "custom" ? s.icon || CUSTOM_SECTION_ICON : s.icon,
+              icon: CUSTOM_SECTION_ICON,
             })),
             updatedAt: toISO(at),
           };
@@ -363,7 +359,7 @@ export function createMockApi(): ApiClient {
               id: s.id,
               title: s.title.trim(),
               kind: s.kind,
-              icon: s.kind === "custom" ? s.icon || CUSTOM_SECTION_ICON : s.icon,
+              icon: CUSTOM_SECTION_ICON,
             })),
             updatedAt: toISO(at),
           };

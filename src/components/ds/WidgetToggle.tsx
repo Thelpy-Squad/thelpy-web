@@ -11,6 +11,7 @@ export interface WidgetToggleProps {
   icon?: string;
   title: string;
   description?: string;
+  tags?: readonly string[];
   checked?: boolean;
   defaultChecked?: boolean;
   onChange?: (v: boolean) => void;
@@ -25,6 +26,7 @@ export function WidgetToggle({
   icon,
   title,
   description,
+  tags,
   checked,
   defaultChecked,
   onChange,
@@ -59,6 +61,15 @@ export function WidgetToggle({
           {soon ? <span className="th-soon caption">Wkrótce</span> : null}
         </p>
         {description ? <p className="body-sm th-muted">{description}</p> : null}
+        {tags && tags.length > 0 ? (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "6px" }}>
+            {tags.map((tag) => (
+              <span key={tag} className="caption t-tag">
+                {tag}
+              </span>
+            ))}
+          </div>
+        ) : null}
         {locked ? (
           <p className="th-toggle-lock caption">
             <Icon name="lock" size={16} />

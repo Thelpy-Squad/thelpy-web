@@ -1,34 +1,9 @@
 "use client";
 
-import { DayBarChart, StatCard, TimeHeatmap } from "@/components/ds";
-import { PatientHeader, Pill, ScreenError, ScreenLoading } from "@/components/panel";
-import { api } from "@/lib/api";
-import {
-  DAY_LABELS,
-  HEATMAP_LABEL,
-  dayRange,
-  formatDayChartLabel,
-  formatStressLead,
-  toDayBars,
-  toHeatRows,
-  toStressStatCards,
-} from "@/lib/format";
-import { useApi } from "@/lib/hooks/useApi";
-import { usePatient } from "@/lib/patient/PatientProvider";
+import { Icon } from "@/components/ds";
+import { PatientHeader } from "@/components/panel";
 
 export function StressMomentsScreen() {
-  const { patient } = usePatient();
-  const id = patient.patient.id;
-  const { data: view, error, loading, reload } = useApi(() => api.stress.getView(id), [id], {
-    pollMs: 30000,
-    revalidateOnFocus: true,
-  });
-
-  if (loading && !view) return <ScreenLoading />;
-  if (error || !view) return <ScreenError onRetry={reload} />;
-
-  const { summary, window } = view;
-
   return (
     <main
       style={{
@@ -41,38 +16,33 @@ export function StressMomentsScreen() {
         gap: "24px",
       }}
     >
-      <PatientHeader
-        tab="stress-moments"
-        right={
-          <Pill tone="muted" icon="calendar_today" padding="6px 12px">
-            Tydzień {dayRange(window.from, window.to)}
-          </Pill>
-        }
-      />
+      <PatientHeader tab="stress-moments" />
 
-      <p className="title" style={{ margin: 0, fontWeight: 500 }}>
-        {formatStressLead(summary.moments)}
-      </p>
-
-      <section className="t-grid" aria-label="Podsumowanie momentów stresu">
-        {toStressStatCards(summary).map((card) => (
-          <StatCard key={card.label} {...card} />
-        ))}
-      </section>
-
-      <section className="t-grid" aria-label="Wykresy">
-        <div className="t-card" style={{ flexBasis: "380px", display: "flex", flexDirection: "column", gap: "12px" }}>
-          <h2 className="title-sm" style={{ margin: 0 }}>
-            Momenty w dniach tygodnia
-          </h2>
-          <DayBarChart days={toDayBars(summary)} label={formatDayChartLabel(window)} />
-        </div>
-        <div className="t-card" style={{ flexBasis: "380px", display: "flex", flexDirection: "column", gap: "12px" }}>
-          <h2 className="title-sm" style={{ margin: 0 }}>
-            Pora dnia
-          </h2>
-          <TimeHeatmap rows={toHeatRows(summary)} days={DAY_LABELS} label={HEATMAP_LABEL} />
-        </div>
+      <section
+        className="t-card"
+        aria-label="Brak dostępnych ustawień"
+        style={{
+          width: "100%",
+          minWidth: 0,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          gap: "10px",
+          padding: "32px 24px",
+          boxSizing: "border-box",
+        }}
+      >
+        <span className="th-widget-icon">
+          <Icon name="tune" size={20} />
+        </span>
+        <h2 className="title-sm" style={{ margin: 0 }}>
+          Brak dostępnych ustawień
+        </h2>
+        <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)", maxWidth: "420px" }}>
+          Narzędzie „Momenty stresu” nie posiada obecnie dodatkowych ustawień do skonfigurowania.
+        </p>
       </section>
     </main>
   );

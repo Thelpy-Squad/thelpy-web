@@ -2,7 +2,7 @@
 
 import type { KeyboardEvent } from "react";
 import { Button, Icon } from "@/components/ds";
-import { MAX_NOTE_SECTIONS } from "@/lib/catalog/noteSections";
+import { CUSTOM_SECTION_ICON, MAX_NOTE_SECTIONS } from "@/lib/catalog/noteSections";
 import type { NoteSectionConfig } from "@/lib/api/types";
 
 export interface NoteSectionsCardProps {
@@ -40,27 +40,36 @@ export function NoteSectionsCard({ sections, newTitle, onNewTitleChange, onAdd, 
       <div>
         {sections.map((s) => (
           <div className="t-row" key={s.id}>
-            <Icon name={s.icon} size={20} />
+            <Icon name={CUSTOM_SECTION_ICON} size={20} />
             <span className="body" style={{ flexGrow: 1 }}>
               {s.title}
             </span>
             {s.kind === "default" ? (
               <span className="caption t-tag">Domyślna</span>
             ) : (
-              <>
-                <span
-                  className="caption t-tag"
-                  style={{ background: "var(--primary-container)", color: "var(--on-primary-container)" }}
-                >
-                  Własna
-                </span>
-                <Button variant="text" size="small" icon="close" ariaLabel="Usuń sekcję" onClick={() => onRemove(s.id)}>
-                  Usuń
-                </Button>
-              </>
+              <span
+                className="caption t-tag"
+                style={{ background: "var(--primary-container)", color: "var(--on-primary-container)" }}
+              >
+                Własna
+              </span>
             )}
+            <Button
+              variant="text"
+              size="small"
+              icon="close"
+              ariaLabel={`Usuń sekcję ${s.title}`}
+              onClick={() => onRemove(s.id)}
+            >
+              Usuń
+            </Button>
           </div>
         ))}
+        {sections.length === 0 ? (
+          <p className="body-sm" style={{ margin: "8px 0", color: "var(--text-secondary)" }}>
+            Brak skonfigurowanych sekcji notesu. Dodaj pierwszą sekcję poniżej.
+          </p>
+        ) : null}
       </div>
       <div style={{ display: "flex", gap: "8px", alignItems: "flex-end", flexWrap: "wrap" }}>
         <label className="th-field" style={{ flex: "1 1 200px" }}>
@@ -78,7 +87,7 @@ export function NoteSectionsCard({ sections, newTitle, onNewTitleChange, onAdd, 
         </Button>
       </div>
       <p className="caption" style={{ margin: 0, color: "var(--text-secondary)" }}>
-        Maksymalnie 6 sekcji. Domyślnych nie da się usunąć.
+        Maksymalnie 6 sekcji.
       </p>
     </section>
   );

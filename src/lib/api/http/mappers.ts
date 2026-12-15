@@ -493,14 +493,6 @@ export function orderPatientSummaries(items: PatientSummary[]): PatientSummary[]
 // Config & Note Sections
 // ---------------------------------------------------------------------------
 
-function defaultSectionIcon(key: string, custom: boolean): string {
-  if (custom) return CUSTOM_SECTION_ICON;
-  if (key === "week" || key === "default-week") return "event_note";
-  if (key === "feelings" || key === "default-feel") return "favorite";
-  if (key === "talk" || key === "default-talk") return "forum";
-  return "notes";
-}
-
 export function mapPatientConfig(
   general: BackendGeneralConfigDto,
   sections: BackendNoteSectionDto[],
@@ -522,7 +514,7 @@ export function mapPatientConfig(
         id: s.key,
         title: s.title,
         kind: isCustom ? "custom" : "default",
-        icon: s.icon?.trim() || defaultSectionIcon(s.key, isCustom),
+        icon: CUSTOM_SECTION_ICON,
       };
     }),
     updatedAt: new Date(version * 1000).toISOString(),
@@ -562,7 +554,7 @@ export function toNoteSectionDtosFromList(noteSections: PatientConfigInput["note
     key: s.id.trim() || `custom-${index}`,
     title: s.title.trim(),
     kind: s.kind,
-    icon: s.kind === "custom" ? s.icon || CUSTOM_SECTION_ICON : s.icon,
+    icon: CUSTOM_SECTION_ICON,
     sortOrder: index,
     custom: s.kind === "custom",
   }));

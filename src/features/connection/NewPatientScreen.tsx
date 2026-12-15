@@ -167,6 +167,7 @@ function NewPatientForm({
                   icon={w.icon}
                   title={w.title}
                   description={w.description}
+                  tags={w.approaches}
                   state="normal"
                   checked={widgets[wid]}
                   onChange={(v) => setWidgets((prev) => ({ ...prev, [wid]: v }))}
@@ -179,6 +180,7 @@ function NewPatientForm({
                 icon={w.icon}
                 title={w.title}
                 description={w.description}
+                tags={w.approaches}
                 state={w.state}
               />
             );

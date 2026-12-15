@@ -8,9 +8,9 @@ import type { GoogleAuthInput } from "@/lib/api/types";
 import { useSession } from "@/lib/auth/AuthProvider";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
-/** Only same-origin paths; anything else falls back to the patient list. */
+/** Only same-origin paths; anything else falls back to the home screen. */
 function safeNext(raw: string | null): string {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/patients";
+  return raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/home";
 }
 
 export function LoginScreen() {

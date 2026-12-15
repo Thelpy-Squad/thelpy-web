@@ -2,11 +2,16 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button, WidgetToggle } from "@/components/ds";
+import { Button, Chip, WidgetToggle } from "@/components/ds";
 import { PatientHeader, useSnackbar } from "@/components/panel";
 import { api } from "@/lib/api";
 import type { PatientConfig, ToggleableWidgetId, WidgetId } from "@/lib/api/types";
-import { WIDGET_CATALOG } from "@/lib/catalog/widgets";
+import {
+  THERAPEUTIC_APPROACHES,
+  WIDGET_CATALOG,
+  matchesApproaches,
+  type TherapeuticApproach,
+} from "@/lib/catalog/widgets";
 import { usePatient } from "@/lib/patient/PatientProvider";
 import { DeletePatientDialog } from "./DeletePatientDialog";
 
@@ -37,11 +42,29 @@ export function ConfigForm({ config, onReload }: ConfigFormProps) {
   const alias = patient.patient.alias;
 
   const [widgets, setWidgets] = useState(config.widgets);
+  const [selectedApproaches, setSelectedApproaches] = useState<TherapeuticApproach[]>([]);
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const hasChanges = TOGGLEABLE.some((k) => widgets[k] !== config.widgets[k]);
+  const visibleWidgets = WIDGET_CATALOG.filter((w) => matchesApproaches(w.approaches, selectedApproaches));
+
+  function toggleApproach(approach: TherapeuticApproach) {
+    setSelectedApproaches((prev) =>
+      prev.includes(approach) ? prev.filter((item) => item !== approach) : [...prev, approach],
+    );
+  }
+
+  function toggleFiltersExpanded() {
+    if (filtersExpanded) {
+      setSelectedApproaches([]);
+      setFiltersExpanded(false);
+    } else {
+      setFiltersExpanded(true);
+    }
+  }
 
   async function save() {
     setSaving(true);
@@ -98,8 +121,39 @@ export function ConfigForm({ config, onReload }: ConfigFormProps) {
           </p>
         </div>
 
+        <div
+          role="group"
+          aria-label="Filtruj narzędzia według nurtu terapeutycznego"
+          style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}
+        >
+          <Chip
+            label="Wszystkie"
+            selected={selectedApproaches.length === 0}
+            onClick={() => setSelectedApproaches([])}
+          />
+          {filtersExpanded
+            ? THERAPEUTIC_APPROACHES.map((approach) => (
+                <Chip
+                  key={approach}
+                  label={approach}
+                  selected={selectedApproaches.includes(approach)}
+                  onClick={() => toggleApproach(approach)}
+                />
+              ))
+            : null}
+          <Button
+            variant="text"
+            size="small"
+            icon={filtersExpanded ? "expand_less" : "expand_more"}
+            ariaLabel={filtersExpanded ? "Zwiń filtry" : "Rozwiń filtry"}
+            onClick={toggleFiltersExpanded}
+          >
+            {filtersExpanded ? "Zwiń" : "Rozwiń filtry"}
+          </Button>
+        </div>
+
         <div className="t-stack" style={{ width: "100%" }}>
-          {WIDGET_CATALOG.map((w) => {
+          {visibleWidgets.map((w) => {
             const wid = w.id;
             const nav = WIDGET_NAV[wid];
             const isEnabled = isToggleable(wid) ? widgets[wid] : true;
@@ -112,6 +166,7 @@ export function ConfigForm({ config, onReload }: ConfigFormProps) {
                   icon={w.icon}
                   title={w.title}
                   description={w.description}
+                  tags={w.approaches}
                   state="normal"
                   checked={widgets[wid]}
                   onChange={(v) => setWidgets((prev) => ({ ...prev, [wid]: v }))}
@@ -127,6 +182,7 @@ export function ConfigForm({ config, onReload }: ConfigFormProps) {
                 icon={w.icon}
                 title={w.title}
                 description={w.description}
+                tags={w.approaches}
                 state={w.state}
                 href={href}
                 linkLabel={nav?.label}

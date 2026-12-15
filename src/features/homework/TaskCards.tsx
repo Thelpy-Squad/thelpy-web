@@ -2,52 +2,8 @@
 
 import Link from "next/link";
 import { Button, EmptyState, Icon } from "@/components/ds";
-import type { HomeworkTask, TaskProgressRow } from "@/lib/api/types";
+import type { HomeworkTask } from "@/lib/api/types";
 import { formatDoneTaskMeta, formatTaskReminder, formatTaskSchedule, taskScheduleIcon } from "@/lib/format";
-
-/** "Statystyki" section: task progress rows in a full-width t-card. */
-export function TaskStatsSection({
-  rows,
-}: {
-  rows: TaskProgressRow[];
-}) {
-  return (
-    <section
-      aria-labelledby="h-stats"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "12px",
-        width: "100%",
-      }}
-    >
-      <h2 id="h-stats" className="title" style={{ margin: 0 }}>
-        Statystyki
-      </h2>
-      <div className="t-card" style={{ width: "100%", boxSizing: "border-box" }}>
-        {rows.length === 0 ? (
-          <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
-            Brak aktywnych zadań w tym tygodniu.
-          </p>
-        ) : (
-          rows.map((row) => (
-            <div key={row.taskId} className="t-trow">
-              <span className="body" style={{ flex: "1 1 220px", minWidth: 0 }}>
-                {row.title}
-              </span>
-              <span className="t-prog" aria-hidden="true">
-                <i style={{ width: `${row.percent}%` }} />
-              </span>
-              <span className="label" style={{ flex: "none", minWidth: "48px", textAlign: "right" }}>
-                {row.label}
-              </span>
-            </div>
-          ))
-        )}
-      </div>
-    </section>
-  );
-}
 
 /** "Aktywne" section: link cards plus the privacy caption. */
 export function ActiveTaskSection({

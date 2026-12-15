@@ -7,7 +7,7 @@ import { formatPatientSubtitle } from "@/lib/format";
 import { usePatient } from "@/lib/patient/PatientProvider";
 import { Crumb } from "./Crumb";
 
-export type PatientTab = "overview" | "config" | "homework" | "notes" | "stress-moments" | "session" | "mood";
+export type PatientTab = "overview" | "config" | "connect" | "homework" | "notes" | "stress-moments" | "session" | "mood";
 
 export interface PatientHeaderProps {
   subtitle?: string;
@@ -31,7 +31,7 @@ export function PatientHeader({
   const text = subtitle ?? formatPatientSubtitle(patient.patient);
   const id = patient.patient.id;
 
-  const isTopLevel = tab === "overview" || tab === "config";
+  const isTopLevel = tab === "overview" || tab === "config" || tab === "connect";
   const href = crumbHref ?? (isTopLevel ? "/patients" : tab === "session" ? `/patients/${id}` : `/patients/${id}/config`);
   const label = crumbLabel ?? (isTopLevel ? "Pacjenci" : tab === "session" ? "Podsumowanie" : "Opcje");
 
@@ -49,6 +49,13 @@ export function PatientHeader({
       icon: "tune",
       href: `/patients/${id}/config`,
       active: TOOL_TABS.includes(tab),
+    },
+    {
+      id: "connect",
+      label: "Połącz",
+      icon: "qr_code_2",
+      href: `/patients/${id}/connect`,
+      active: tab === "connect",
     },
   ];
 

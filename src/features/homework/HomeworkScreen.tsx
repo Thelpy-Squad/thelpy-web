@@ -6,7 +6,7 @@ import { PatientHeader, ScreenError, ScreenLoading, useSnackbar } from "@/compon
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks/useApi";
 import { usePatient } from "@/lib/patient/PatientProvider";
-import { ActiveTaskSection, DoneTaskSection, TaskStatsSection } from "./TaskCards";
+import { ActiveTaskSection, DoneTaskSection } from "./TaskCards";
 import { TaskEditorPanel } from "./TaskEditorPanel";
 
 /**
@@ -20,18 +20,9 @@ export function HomeworkScreen() {
   const router = useRouter();
   const { show } = useSnackbar();
   const listHref = `/patients/${id}/homework`;
-  const { data: tasks, error, loading, reload: reloadTasks } = useApi(() => api.homework.list(id), [id], {
+  const { data: tasks, error, loading, reload } = useApi(() => api.homework.list(id), [id], {
     revalidateOnFocus: true,
   });
-  const { data: progress, reload: reloadProgress } = useApi(() => api.homework.getProgress(id), [id], {
-    pollMs: 15000,
-    revalidateOnFocus: true,
-  });
-
-  const reload = () => {
-    reloadTasks();
-    reloadProgress();
-  };
 
   const mode: "list" | "new" | "edit" = segment === null ? "list" : segment === "new" ? "new" : "edit";
   const selected = mode === "edit" && tasks ? tasks.find((t) => t.id === segment) : undefined;
@@ -77,8 +68,6 @@ export function HomeworkScreen() {
       {mode !== "list" ? (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "24px", alignItems: "flex-start" }}>
           <div style={{ flex: "1 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: "24px" }}>
-            <TaskStatsSection rows={progress ?? []} />
-            {divider}
             <ActiveTaskSection
               tasks={active}
               patientId={id}
@@ -96,8 +85,6 @@ export function HomeworkScreen() {
         </div>
       ) : (
         <>
-          <TaskStatsSection rows={progress ?? []} />
-          {divider}
           <ActiveTaskSection
             tasks={active}
             patientId={id}

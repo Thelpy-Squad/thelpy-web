@@ -83,7 +83,13 @@ export interface NewPatientInput {
 }
 
 export type ToggleableWidgetId = "stress" | "mood" | "homework" | "notes";
-export type WidgetId = ToggleableWidgetId | "insight" | "exercises" | "crisis" | "privacy";
+export type WidgetId =
+  | ToggleableWidgetId
+  | "thought-table"
+  | "dream-journal"
+  | "anxiety-situations"
+  | "crisis"
+  | "privacy";
 export interface NoteSectionConfig {
   id: string;
   title: string;
