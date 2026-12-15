@@ -41,6 +41,9 @@ export function PatientWeekSummary({ visit }: { visit: CalendarVisit }) {
   const status = patient?.patient.status;
   const patientHref =
     status === "pending" ? `/patients/${visit.patientId}/connection` : `/patients/${visit.patientId}`;
+  const range = dayRange(stress.window.from, stress.window.to);
+  const [rangeFrom, rangeTo] = range.includes(" – ") ? range.split(" – ") : range.split("–");
+  const rangeLabel = rangeTo ? `Dane od ${rangeFrom} do ${rangeTo}` : `Dane: ${range}`;
 
   return (
     <section
@@ -72,7 +75,7 @@ export function PatientWeekSummary({ visit }: { visit: CalendarVisit }) {
               {formatTime(visit.startTime)}–{formatTime(visit.endTime)}
             </Pill>
             <Pill tone="muted" icon="calendar_today" padding="4px 12px">
-              Zeszły tydzień: {dayRange(stress.window.from, stress.window.to)}
+              {rangeLabel}
             </Pill>
           </div>
           <p className="body-sm" style={{ margin: 0, color: "var(--text-secondary)" }}>
@@ -80,18 +83,13 @@ export function PatientWeekSummary({ visit }: { visit: CalendarVisit }) {
           </p>
         </div>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-          {status !== "ended" ? (
+        {status !== "ended" ? (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             <Button variant="tonal" size="small" icon="person" href={patientHref}>
               Karta pacjenta
             </Button>
-          ) : null}
-          {patient?.sessionUnlocked ? (
-            <Button variant="filled" size="small" icon="lock_open" href={`/patients/${visit.patientId}/session`}>
-              Widok sesji
-            </Button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
 
       <PatientStatsContent stress={stress} progress={progress} stretchGrid />

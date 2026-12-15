@@ -2,7 +2,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE } from "@/lib/auth/cookie";
 
-/** Route guard: no session cookie -> /login?next=…; session cookie on /login -> /patients. */
+/** Route guard: no session cookie -> /login?next=…; session cookie on /login -> /home. */
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const hasSession = Boolean(req.cookies.get(SESSION_COOKIE)?.value);
@@ -10,7 +10,7 @@ export function proxy(req: NextRequest) {
   if (pathname === "/login") {
     if (hasSession) {
       const url = req.nextUrl.clone();
-      url.pathname = "/patients";
+      url.pathname = "/home";
       url.search = "";
       return NextResponse.redirect(url);
     }
